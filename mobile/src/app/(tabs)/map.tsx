@@ -15,9 +15,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View, type NativeSyntheticEvent } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DEFAULT_RADIUS, circlePolygon, type Radius } from '@/api/areas';
 import { describeApiError } from '@/api/client';
 import { areaFromBounds, isAreaTooLarge, type Incident } from '@/api/incidents';
 import { useAuth } from '@/auth/AuthContext';
+import { AreaSummaryPanel, type SummaryState } from '@/map/AreaSummaryPanel';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
 import {
   DEFAULT_CENTER,
@@ -42,7 +44,7 @@ type LocationPermission = 'checking' | 'granted' | 'ask' | 'denied';
 const LOAD_DELAY_MS = 350;
 
 export default function MapScreen() {
-  const { incidentsInArea } = useAuth();
+  const { incidentsInArea, areaSummary } = useAuth();
   const insets = useSafeAreaInsets();
   const mapRef = useRef<MapRef>(null);
   const cameraRef = useRef<CameraRef>(null);
@@ -56,6 +58,12 @@ export default function MapScreen() {
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [showLegend, setShowLegend] = useState(false);
   const [mapFailed, setMapFailed] = useState(false);
+  // "What's here?" summary: the point it is about, the radius, and what came back.
+  const [summaryCenter, setSummaryCenter] = useState<[number, number] | null>(null);
+  const [radius, setRadius] = useState<Radius>(DEFAULT_RADIUS);
+  const [summary, setSummary] = useState<SummaryState>({ kind: 'loading' });
+  const latestSummary = useRef(0);
+  const summaryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selected = incidents.find((incident) => incident.id === selectedId) ?? null;
   const hasDemo = incidents.some((incident) => incident.isDemo);
@@ -90,15 +98,55 @@ export default function MapScreen() {
     if (bounds) await loadBounds(bounds);
   }, [loadBounds]);
 
+  // ---------- "What's here?" area summary ----------
+
+  const loadSummary = useCallback(
+    async (center: [number, number], forRadius: Radius) => {
+      const request = ++latestSummary.current;
+      setSummaryCenter(center);
+      setSummary({ kind: 'loading' });
+      try {
+        const result = await areaSummary(center[1], center[0], forRadius);
+        if (request === latestSummary.current) setSummary({ kind: 'ready', summary: result });
+      } catch (error) {
+        if (request === latestSummary.current) setSummary({ kind: 'error', message: describeApiError(error) });
+      }
+    },
+    [areaSummary],
+  );
+
+  async function openSummary() {
+    const center = await mapRef.current?.getCenter();
+    if (!center) return;
+    setSelectedId(null);
+    await loadSummary([center[0], center[1]], radius);
+  }
+
+  function closeSummary() {
+    latestSummary.current++; // ignore any answer still on its way
+    setSummaryCenter(null);
+  }
+
+  function changeRadius(next: Radius) {
+    setRadius(next);
+    if (summaryCenter) loadSummary(summaryCenter, next);
+  }
+
   function onRegionDidChange(event: NativeSyntheticEvent<ViewStateChangeEvent>) {
-    const { bounds } = event.nativeEvent;
+    const { bounds, center } = event.nativeEvent;
     if (loadTimer.current) clearTimeout(loadTimer.current);
     loadTimer.current = setTimeout(() => loadBounds(bounds), LOAD_DELAY_MS);
+    // While the summary is open, it follows the middle of the map.
+    if (summaryCenter) {
+      if (summaryTimer.current) clearTimeout(summaryTimer.current);
+      summaryTimer.current = setTimeout(() => loadSummary([center[0], center[1]], radius), LOAD_DELAY_MS);
+    }
   }
 
   useEffect(
     () => () => {
       if (loadTimer.current) clearTimeout(loadTimer.current);
+      if (summaryTimer.current) clearTimeout(summaryTimer.current);
     },
     [],
   );
@@ -178,7 +226,10 @@ export default function MapScreen() {
   function onMarkerPress(event: NativeSyntheticEvent<PressEventWithFeatures>) {
     event.stopPropagation(); // don't also count as a tap on the empty map
     const id = event.nativeEvent.features[0]?.properties?.id;
-    if (typeof id === 'string') setSelectedId(id);
+    if (typeof id === 'string') {
+      closeSummary();
+      setSelectedId(id);
+    }
   }
 
   if (mapFailed) {
@@ -212,6 +263,13 @@ export default function MapScreen() {
         onDidFailLoadingMap={() => setMapFailed(true)}>
         <Camera ref={cameraRef} initialViewState={{ center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM }} />
         {permission === 'granted' ? <NativeUserLocation /> : null}
+        {summaryCenter ? (
+          // The circle the summary is about. Listed before the reports so the dots stay on top.
+          <GeoJSONSource id="summary-area" data={circlePolygon(summaryCenter, radius)}>
+            <Layer id="summary-area-fill" type="fill" paint={{ 'fill-color': theme.colors.primary, 'fill-opacity': 0.12 }} />
+            <Layer id="summary-area-line" type="line" paint={{ 'line-color': theme.colors.primary, 'line-width': 2 }} />
+          </GeoJSONSource>
+        ) : null}
         <GeoJSONSource id="incidents" data={features} onPress={onMarkerPress}>
           {/* A soft ring under the selected incident. Listed first so it is drawn underneath. */}
           <Layer
@@ -249,6 +307,9 @@ export default function MapScreen() {
         </GeoJSONSource>
       </MapView>
 
+      {/* The middle of the map, which the summary is about. */}
+      {summaryCenter ? <View style={styles.crosshair} pointerEvents="none" testID="summary-crosshair" /> : null}
+
       {/* ---------- Top panel: title, status, honesty notes ---------- */}
       <View style={[styles.topPanel, { top: insets.top + theme.spacing.xs }]}>
         <View style={styles.titleRow}>
@@ -268,22 +329,34 @@ export default function MapScreen() {
 
         <StatusLine load={load} count={incidents.length} onRetry={reloadVisibleArea} />
 
-        {hasDemo ? (
+        {/* While the summary is open it shows these notes itself, so the top panel stays short. */}
+        {hasDemo && !summaryCenter ? (
           <Text variant="caption" color="warning">
             These are made-up DEMO reports for testing. They are not real incidents.
           </Text>
         ) : null}
-        <Text variant="caption" color="textSubtle">
-          Reports come from the community. Fewer reports doesn't mean an area is safe.
-        </Text>
+        {!summaryCenter ? (
+          <Text variant="caption" color="textSubtle">
+            Reports come from the community. Fewer reports doesn't mean an area is safe.
+          </Text>
+        ) : null}
 
         {showLegend ? <Legend /> : null}
       </View>
 
       {/* ---------- Bottom: location button, then the selected incident or the 112 note ---------- */}
       <View style={styles.bottomArea} pointerEvents="box-none">
-      <View style={styles.fabRow} pointerEvents="box-none">
-                    <Pressable
+        <View style={styles.fabRow} pointerEvents="box-none">
+          <Pressable
+            onPress={openSummary}
+            accessibilityRole="button"
+            accessibilityLabel="What's reported here? Show a summary for the middle of the map"
+            style={({ pressed }) => [styles.summaryButton, pressed && styles.fabPressed]}>
+            <Icon name="query_stats" size={20} color={theme.colors.text} />
+            <Text variant="label">What's here?</Text>
+          </Pressable>
+          <View style={styles.flex} />
+          <Pressable
             onPress={onReport}
             accessibilityRole="button"
             accessibilityLabel="Report an incident here"
@@ -318,7 +391,9 @@ export default function MapScreen() {
           </View>
         ) : null}
 
-        {selected ? (
+        {summaryCenter ? (
+          <AreaSummaryPanel state={summary} radius={radius} onRadius={changeRadius} onRetry={() => loadSummary(summaryCenter, radius)} onClose={closeSummary} />
+        ) : selected ? (
           <IncidentCard key={selected.id} incident={selected} onClose={() => setSelectedId(null)} />
         ) : (
           <View style={styles.emergency} accessible>
@@ -461,7 +536,8 @@ const styles = StyleSheet.create({
   dotVerified: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#FFFFFF' },
   // Leaves a strip at the very bottom for the map's attribution (i) button.
   bottomArea: { position: 'absolute', left: theme.spacing.md, right: theme.spacing.md, bottom: 40, gap: theme.spacing.xs },
-  fabRow: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: theme.spacing.sm },
+  // flexWrap: with large text sizes the buttons move onto two lines instead of running off the screen.
+  fabRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: theme.spacing.sm },
   reportButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -471,6 +547,29 @@ const styles = StyleSheet.create({
     borderRadius: theme.radii.pill,
     backgroundColor: theme.colors.primary,
     ...theme.shadows.glow,
+  },
+  summaryButton: {
+    ...panel,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.xs,
+    height: theme.layout.minTouchTarget + 4,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.radii.pill,
+  },
+  // A small ring in the exact middle of the screen, which is the middle of the map.
+  crosshair: {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    width: 18,
+    height: 18,
+    marginLeft: -9,
+    marginTop: -9,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: theme.colors.text,
+    backgroundColor: 'rgba(124, 92, 255, 0.5)',
   },
   reportLabel: { color: theme.colors.textOnPrimary, fontFamily: theme.fonts.semibold },
   fab: {

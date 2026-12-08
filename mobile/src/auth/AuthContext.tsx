@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, createApiClient, type User } from '@/api/client';
+import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import { secureTokenStore } from '@/auth/tokenStorage';
 import { API_URL } from '@/config/env';
@@ -26,6 +27,7 @@ type AuthContextValue = {
   retry(): Promise<void>;
   /** Logged-in API calls live here because they share the session's tokens. */
   incidentsInArea(area: MapArea): Promise<IncidentPage>;
+  areaSummary(latitude: number, longitude: number, radius: Radius): Promise<AreaSummary>;
   reportIncident(report: NewReport): Promise<OwnIncident>;
   myIncidents(): Promise<OwnIncident[]>;
   deleteIncident(id: string): Promise<void>;
@@ -93,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       retry: restore,
       incidentsInArea: (area) => api.incidentsInArea(area),
+      areaSummary: (latitude, longitude, radius) => api.areaSummary(latitude, longitude, radius),
       reportIncident: (report) => api.reportIncident(report),
       myIncidents: () => api.myIncidents(),
       deleteIncident: (id) => api.deleteIncident(id),

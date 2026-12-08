@@ -29,7 +29,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M3 | Mobile shell & auth screens | ✅ Done |
 | M4 | Map & incidents (read) | ✅ Done |
 | M5 | Reporting & moderation | ✅ Done (moderation via API only) |
-| M6 | Area indicators | 🚧 In progress |
+| M6 | Area indicators | ✅ Done (facts only, no score) |
 | M7 | Route comparison | ⏳ Not started |
 | M8 | Trusted contacts & SOS (dry run) | ⏳ Not started |
 | M9 | Safe Walk & notifications | ⏳ Not started |

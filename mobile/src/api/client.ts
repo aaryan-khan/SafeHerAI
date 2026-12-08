@@ -1,3 +1,4 @@
+import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 /**
  * Talks to the SafeHerAI backend.
@@ -192,6 +193,10 @@ export function createApiClient({
     incidentsInArea(area: MapArea): Promise<IncidentPage> {
       return authed<IncidentPage>(incidentsPath(area));
     },
+    areaSummary(latitude: number, longitude: number, radius: Radius): Promise<AreaSummary> {
+      return authed<AreaSummary>(areaSummaryPath(latitude, longitude, radius));
+    },
+
      reportIncident(report: NewReport): Promise<OwnIncident> {
       return authed<OwnIncident>('/api/v1/incidents', { method: 'POST', body: report });
     },

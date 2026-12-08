@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { ApiError } from '@/api/client';
@@ -27,7 +27,8 @@ jest.mock('@maplibre/maplibre-react-native', () => {
       return null;
     }),
     GeoJSONSource: (props: any) => {
-      fake.source = props;
+      fake.sources = { ...fake.sources, [props.id]: props };
+      if (props.id === 'incidents') fake.source = props;
       return React.createElement(View, null, props.children);
     },
     Layer: () => null,
@@ -63,10 +64,29 @@ function incident(overrides: Partial<Incident> = {}): Incident {
   };
 }
 
-function withServer(incidentsInArea: jest.Mock) {
-  (useAuth as jest.Mock).mockReturnValue({ incidentsInArea });
+function withServer(incidentsInArea: jest.Mock, areaSummary: jest.Mock = jest.fn()) {
+  (useAuth as jest.Mock).mockReturnValue({ incidentsInArea, areaSummary });
   return incidentsInArea;
 }
+
+function summaryOf(overrides: Record<string, unknown> = {}) {
+  return {
+    radiusMeters: 500,
+    windowDays: 90,
+    from: '2026-08-11T00:00:00Z',
+    to: '2026-11-09T00:00:00Z',
+    total: 3,
+    verified: 1,
+    previousTotal: 1,
+    includesDemo: true,
+    byCategory: { HARASSMENT: 2, STALKING: 0, POOR_LIGHTING: 1, UNSAFE_CROWD: 0, OTHER: 0 },
+    byTimeOfDay: { MORNING: 0, AFTERNOON: 1, EVENING: 0, NIGHT: 2 },
+    dataLevel: 'LIMITED',
+    ...overrides,
+  };
+}
+
+const NO_REPORTS = { items: [], truncated: false };
 
 /** Pretend the map has finished drawing, which triggers the first load. */
 async function mapLoaded() {
@@ -194,6 +214,113 @@ describe('MapScreen: reporting', () => {
     await act(async () => fake.source.onPress({ stopPropagation: jest.fn(), nativeEvent: { features: [{ properties: { id: 'i1' } }] } }));
 
     expect(screen.getByText(/after a moderator has checked them/)).toBeOnTheScreen();
+  });
+});
+
+describe('MapScreen: area summary', () => {
+  const open = () => fireEvent.press(screen.getByRole('button', { name: /What's reported here/ }));
+
+  it('summarises the middle of the map with plain numbers and honesty notes', async () => {
+    const areaSummary = jest.fn().mockResolvedValue(summaryOf());
+    withServer(jest.fn().mockResolvedValue(NO_REPORTS), areaSummary);
+    await render(<MapScreen />);
+    await mapLoaded();
+    expect(screen.queryByTestId('summary-crosshair')).toBeNull();
+
+    await open();
+
+    expect(areaSummary).toHaveBeenCalledWith(19.05, 72.85, 500);
+    expect(screen.getByText('Reported within about 500 m')).toBeOnTheScreen();
+    expect(screen.getByLabelText('3 reports, 1 verified')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Includes demo data')).toBeOnTheScreen();
+    expect(screen.getByText('Only 3 reports: too few to show a pattern.')).toBeOnTheScreen();
+    expect(screen.getByText('90 days before that: 1 report.')).toBeOnTheScreen();
+
+    // Compact at first, so the map stays visible; the bars open on request.
+    expect(screen.queryByLabelText('Harassment: 2')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show breakdown' }));
+    expect(screen.getByLabelText('Harassment: 2')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/Unsafe crowd/)).toBeNull(); // categories with 0 are left out
+    expect(screen.getByLabelText('Night · 9 pm – 5 am: 2')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('area-summary')).getByText(/Fewer reports doesn't mean an area is safe/)).toBeOnTheScreen();
+    // The top panel drops its notes while the summary shows them, so the two never overlap.
+    expect(screen.getAllByText(/Fewer reports doesn't mean an area is safe/)).toHaveLength(1);
+    expect(screen.queryByText(/made-up DEMO reports for testing/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide breakdown' }));
+    expect(screen.queryByLabelText('Harassment: 2')).toBeNull();
+    expect(screen.getByTestId('summary-crosshair')).toBeOnTheScreen();
+    expect(fake.sources['summary-area'].data.geometry.type).toBe('Polygon');
+  });
+
+  it('asks again when the radius changes', async () => {
+    const areaSummary = jest.fn().mockResolvedValue(summaryOf());
+    withServer(jest.fn().mockResolvedValue(NO_REPORTS), areaSummary);
+    await render(<MapScreen />);
+    await mapLoaded();
+    await open();
+
+    await fireEvent.press(screen.getByRole('radio', { name: '1 km' }));
+
+    expect(areaSummary).toHaveBeenLastCalledWith(19.05, 72.85, 1000);
+    expect(screen.getByText('Reported within about 1 km')).toBeOnTheScreen();
+  });
+
+  it('follows the middle of the map when it is moved', async () => {
+    const areaSummary = jest.fn().mockResolvedValue(summaryOf());
+    withServer(jest.fn().mockResolvedValue(NO_REPORTS), areaSummary);
+    await render(<MapScreen />);
+    await mapLoaded();
+    await open();
+
+    await act(async () => {
+      fake.map.onRegionDidChange({ nativeEvent: { bounds: [72.85, 19.05, 72.95, 19.15], center: [72.9, 19.1] } });
+      await new Promise((resolve) => setTimeout(resolve, 450)); // the screen waits a moment after the map stops
+    });
+
+    expect(areaSummary).toHaveBeenLastCalledWith(19.1, 72.9, 500);
+  });
+
+  it('says plainly when nothing has been reported, without calling the area safe', async () => {
+    withServer(
+      jest.fn().mockResolvedValue(NO_REPORTS),
+      jest.fn().mockResolvedValue(
+        summaryOf({
+          total: 0,
+          verified: 0,
+          previousTotal: 0,
+          includesDemo: false,
+          dataLevel: 'NONE',
+          byCategory: { HARASSMENT: 0, STALKING: 0, POOR_LIGHTING: 0, UNSAFE_CROWD: 0, OTHER: 0 },
+          byTimeOfDay: { MORNING: 0, AFTERNOON: 0, EVENING: 0, NIGHT: 0 },
+        }),
+      ),
+    );
+    await render(<MapScreen />);
+    await mapLoaded();
+    await open();
+
+    expect(screen.getByLabelText('0 reports, 0 verified')).toBeOnTheScreen();
+    expect(screen.getByText(/does not mean nothing happened/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Show breakdown' })).toBeNull(); // nothing to break down
+    expect(screen.queryByLabelText('Includes demo data')).toBeNull();
+  });
+
+  it('can retry after an error, and closes again', async () => {
+    const areaSummary = jest.fn().mockRejectedValueOnce(new ApiError('network')).mockResolvedValueOnce(summaryOf());
+    withServer(jest.fn().mockResolvedValue(NO_REPORTS), areaSummary);
+    await render(<MapScreen />);
+    await mapLoaded();
+    await open();
+
+    await fireEvent.press(screen.getByRole('button', { name: /Can't reach the SafeHerAI server.*Tap to retry/ }));
+    expect(await screen.findByLabelText('3 reports, 1 verified')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Close summary' }));
+    expect(screen.queryByTestId('area-summary')).toBeNull();
+    expect(screen.getByText(/Fewer reports doesn't mean an area is safe/)).toBeOnTheScreen(); // top panel note is back
+    expect(screen.queryByTestId('summary-crosshair')).toBeNull();
+    expect(screen.getByText(/call/)).toHaveTextContent(/112/);
   });
 });
 
