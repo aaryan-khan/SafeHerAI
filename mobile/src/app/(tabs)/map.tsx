@@ -166,6 +166,12 @@ export default function MapScreen() {
     router.push(center ? { pathname: '/report', params: { lat: String(center[1]), lon: String(center[0]) } } : '/report');
   }
 
+  /** Opens route comparison where the user is currently looking. */
+  async function onRoutes() {
+    const center = await mapRef.current?.getCenter().catch(() => null);
+    router.push(center ? { pathname: '/routes', params: { lat: String(center[1]), lon: String(center[0]) } } : '/routes');
+  }
+
   // ---------- The user's location (only while the app is open) ----------
 
   const centerOnUser = useCallback(async () => {
@@ -354,6 +360,14 @@ export default function MapScreen() {
             style={({ pressed }) => [styles.summaryButton, pressed && styles.fabPressed]}>
             <Icon name="query_stats" size={20} color={theme.colors.text} />
             <Text variant="label">What's here?</Text>
+          </Pressable>
+          <Pressable
+            onPress={onRoutes}
+            accessibilityRole="button"
+            accessibilityLabel="Compare walking routes"
+            style={({ pressed }) => [styles.summaryButton, pressed && styles.fabPressed]}>
+            <Icon name="route" size={20} color={theme.colors.text} />
+            <Text variant="label">Routes</Text>
           </Pressable>
           <View style={styles.flex} />
           <Pressable

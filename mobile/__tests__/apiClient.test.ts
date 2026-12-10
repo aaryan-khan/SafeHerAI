@@ -150,6 +150,48 @@ describe('api client', () => {
     });
   });
 
+  it('compareRoutes posts the start and end with the access token', async () => {
+    const answer = { routes: [], corridorMeters: 50, windowDays: 90, includesDemo: false, attribution: 'x' };
+    const server = fakeServer((path) => (path === '/api/v1/routes/compare' ? { status: 200, body: answer } : { status: 200, body: tokens(1) }));
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'x' });
+
+    await expect(
+      api.compareRoutes({ latitude: 19.018, longitude: 72.843 }, { latitude: 19.027, longitude: 72.838 }),
+    ).resolves.toEqual(answer);
+    const call = server.calls[1];
+    expect(call.path).toBe('/api/v1/routes/compare');
+    expect(call.init.method).toBe('POST');
+    expect(auth(call.init)).toBe('Bearer access-1');
+    expect(body(call.init)).toEqual({ start: { latitude: 19.018, longitude: 72.843 }, end: { latitude: 19.027, longitude: 72.838 } });
+  });
+
+  it('gives route comparison more time than other calls (routing services can be slow)', async () => {
+    const answer = { routes: [], corridorMeters: 50, windowDays: 90, includesDemo: false, attribution: 'x' };
+    // Logging in is instant; everything else takes 120 ms, longer than this client's normal 50 ms timeout.
+    const slowServer = (async (url: string, init: RequestInit) => {
+      const path = url.replace(BASE, '');
+      if (path !== '/api/v1/auth/login') {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(resolve, 120);
+          init.signal?.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(new Error('aborted'));
+          });
+        });
+      }
+      const result = path === '/api/v1/auth/login' ? tokens(1) : path === '/api/v1/routes/compare' ? answer : USER;
+      return { ok: true, status: 200, text: async () => JSON.stringify(result) } as Response;
+    }) as unknown as typeof fetch;
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: slowServer, timeoutMs: 50 });
+    await api.login({ email: 'priya@example.com', password: 'x' });
+
+    await expect(api.me()).rejects.toMatchObject({ kind: 'timeout' });
+    await expect(
+      api.compareRoutes({ latitude: 19.018, longitude: 72.843 }, { latitude: 19.027, longitude: 72.838 }),
+    ).resolves.toEqual(answer);
+  });
+
   it('fails clearly when no server address is configured', async () => {
     const api = createApiClient({ baseUrl: null, tokenStore: memoryStore() });
     await expect(api.login({ email: 'a@b.co', password: 'x' })).rejects.toMatchObject({ kind: 'not-configured' });

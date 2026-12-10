@@ -1,5 +1,6 @@
 import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
+import type { LatLon, RouteComparison } from './routes';
 /**
  * Talks to the SafeHerAI backend.
  *
@@ -60,7 +61,7 @@ type Options = {
   onSessionExpired?: () => void;
 };
 
-type RequestOptions = { method?: string; body?: unknown; accessToken?: string };
+type RequestOptions = { method?: string; body?: unknown; accessToken?: string; timeoutMs?: number };
 
 export function createApiClient({
   baseUrl,
@@ -73,12 +74,15 @@ export function createApiClient({
   let refreshing: Promise<User> | null = null;
 
   /** One HTTP call. Turns every failure into an ApiError. */
-  async function send<T>(path: string, { method = 'GET', body, accessToken: token }: RequestOptions = {}): Promise<T> {
+  async function send<T>(
+    path: string,
+    { method = 'GET', body, accessToken: token, timeoutMs: requestTimeoutMs = timeoutMs }: RequestOptions = {},
+  ): Promise<T> {
     if (!baseUrl) {
       throw new ApiError('not-configured');
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), requestTimeoutMs);
     let response: Response;
     try {
       response = await fetchImpl(`${baseUrl}${path}`, {
@@ -197,7 +201,19 @@ export function createApiClient({
       return authed<AreaSummary>(areaSummaryPath(latitude, longitude, radius));
     },
 
-     reportIncident(report: NewReport): Promise<OwnIncident> {
+    /**
+     * Up to 3 walking routes with the reports near each. The server asks an outside routing
+     * service, which can be slow, so this call may take up to 30 seconds.
+     */
+    compareRoutes(start: LatLon, end: LatLon): Promise<RouteComparison> {
+      return authed<RouteComparison>('/api/v1/routes/compare', {
+        method: 'POST',
+        body: { start, end },
+        timeoutMs: 30_000,
+      });
+    },
+
+    reportIncident(report: NewReport): Promise<OwnIncident> {
       return authed<OwnIncident>('/api/v1/incidents', { method: 'POST', body: report });
     },
 

@@ -75,6 +75,7 @@ function RootNavigator() {
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="report" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="my-reports" />
+        <Stack.Screen name="routes" options={{ animation: 'slide_from_bottom' }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/home">
         <Stack.Screen name="index" options={{ animation: 'fade' }} />

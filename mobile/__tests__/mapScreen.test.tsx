@@ -202,6 +202,15 @@ describe('MapScreen: reporting', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/report', params: { lat: '19.05', lon: '72.85' } });
   });
 
+  it('opens route comparison at the middle of the map', async () => {
+    withServer(jest.fn().mockResolvedValue({ items: [], truncated: false }));
+    await render(<MapScreen />);
+    await mapLoaded();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Compare walking routes' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/routes', params: { lat: '19.05', lon: '72.85' } });
+  });
+
   it('says when a report has details waiting for a moderator', async () => {
     withServer(
       jest.fn().mockResolvedValue({
