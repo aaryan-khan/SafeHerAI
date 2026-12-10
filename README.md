@@ -31,7 +31,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M5 | Reporting & moderation | ✅ Done (moderation via API only) |
 | M6 | Area indicators | ✅ Done (facts only, no score) |
 | M7 | Route comparison | ✅ Done (facts only, no route ranking) |
-| M8 | Trusted contacts & SOS (dry run) | ⏳ Not started |
+| M8 | Trusted contacts & SOS (dry run) | 🚧 In progress (backend done) |
 | M9 | Safe Walk & notifications | ⏳ Not started |
 | M10 | AI/ML service | ⏳ Not started |
 | M11 | Hardening & release prep | ⏳ Not started |

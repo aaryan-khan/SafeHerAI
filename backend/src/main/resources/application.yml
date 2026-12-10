@@ -55,6 +55,10 @@ safeherai:
   reports:
     max-per-hour: 5
     max-per-day: 20
+  alerts:
+    # From ALERTS_MODE in .env. "dry_run" = record SOS alerts but send NOTHING.
+    # It is the only mode in this version: any other value stops the backend from starting.
+    mode: ${ALERTS_MODE:dry_run}
   routing:
     ors:
       # Comes from ORS_API_KEY in the repo-root .env file. Empty = route comparison is switched off.
