@@ -1,6 +1,7 @@
 import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 import type { LatLon, RouteComparison } from './routes';
+import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
 /**
  * Talks to the SafeHerAI backend.
  *
@@ -223,6 +224,39 @@ export function createApiClient({
 
     async deleteIncident(id: string): Promise<void> {
       await authed<void>(`/api/v1/incidents/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    // ---------- Trusted contacts (only the owner can see them) ----------
+    contacts(): Promise<ContactList> {
+      return authed<ContactList>('/api/v1/contacts');
+    },
+    addContact(input: ContactInput): Promise<Contact> {
+      return authed<Contact>('/api/v1/contacts', { method: 'POST', body: input });
+    },
+    updateContact(id: string, input: ContactInput): Promise<Contact> {
+      return authed<Contact>(`/api/v1/contacts/${encodeURIComponent(id)}`, { method: 'PUT', body: input });
+    },
+    async deleteContact(id: string): Promise<void> {
+      await authed<void>(`/api/v1/contacts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    // ---------- SOS ----------
+    /**
+     * Starts SOS, or returns the one already active. Safe to retry with the same clientRequestId:
+     * the server never creates a second SOS for it.
+     */
+    startSos(request: StartSos): Promise<SosEvent> {
+      return authed<SosEvent>('/api/v1/sos', { method: 'POST', body: request, timeoutMs: 15_000 });
+    },
+    /** The active SOS, or null if there is none (the server answers 204). */
+    async activeSos(): Promise<SosEvent | null> {
+      return (await authed<SosEvent | undefined>('/api/v1/sos/active')) ?? null;
+    },
+    resolveSos(id: string): Promise<SosEvent> {
+      return authed<SosEvent>(`/api/v1/sos/${encodeURIComponent(id)}/resolve`, { method: 'POST' });
+    },
+    async sosHistory(): Promise<SosEvent[]> {
+      return (await authed<{ items: SosEvent[] }>('/api/v1/sos/history')).items;
     },
     
     /**

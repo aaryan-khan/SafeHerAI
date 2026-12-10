@@ -192,6 +192,49 @@ describe('api client', () => {
     ).resolves.toEqual(answer);
   });
 
+  it('startSos posts the request id and location, and allows extra time', async () => {
+    jest.useFakeTimers();
+    try {
+      const server = fakeServer((path) =>
+        path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : 'network-error',
+      );
+      const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+      await api.login({ email: 'priya@example.com', password: 'pw' });
+      const request = { clientRequestId: 'id-1', latitude: 19.0, longitude: 72.8 };
+      await expect(api.startSos(request)).rejects.toMatchObject({ kind: 'network' });
+      const call = server.calls.find((c) => c.path === '/api/v1/sos')!;
+      expect(call.init.method).toBe('POST');
+      expect(JSON.parse(call.init.body as string)).toEqual(request);
+      expect((call.init.headers as Record<string, string>).Authorization).toBe('Bearer access-1');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('activeSos returns null when the server answers 204 (no active SOS)', async () => {
+    const server = fakeServer((path) =>
+      path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 204 },
+    );
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await expect(api.activeSos()).resolves.toBeNull();
+    expect(server.calls.at(-1)!.path).toBe('/api/v1/sos/active');
+  });
+
+  it('updates and deletes contacts by id', async () => {
+    const server = fakeServer((path) =>
+      path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 200, body: {} },
+    );
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await api.updateContact('c1', { name: 'Asha', phone: '+919876543210' });
+    await api.deleteContact('c1');
+    expect(server.calls.slice(-2).map((c) => [c.init.method, c.path])).toEqual([
+      ['PUT', '/api/v1/contacts/c1'],
+      ['DELETE', '/api/v1/contacts/c1'],
+    ]);
+  });
+
   it('fails clearly when no server address is configured', async () => {
     const api = createApiClient({ baseUrl: null, tokenStore: memoryStore() });
     await expect(api.login({ email: 'a@b.co', password: 'x' })).rejects.toMatchObject({ kind: 'not-configured' });

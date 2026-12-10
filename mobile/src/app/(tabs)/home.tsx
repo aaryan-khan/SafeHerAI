@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -6,19 +6,21 @@ import { checkHealth, type HealthResult } from '@/api/health';
 import { useAuth } from '@/auth/AuthContext';
 import { API_URL } from '@/config/env';
 import { greetingFor, tipForDate } from '@/content/safetyTips';
+import { SosHoldButton } from '@/sos/SosHoldButton';
 import { Avatar, Card, Icon, Screen, Skeleton, StatusPill, Text, theme, type IconName } from '@/ui';
 
 /** Features that are planned but not built yet. Shown clearly as "Coming soon" and not tappable. */
 const UPCOMING: { icon: IconName; title: string }[] = [
-  { icon: 'group', title: 'Trusted contacts' },
   { icon: 'directions_walk', title: 'Safe Walk' },
+  { icon: 'notifications_active', title: 'Real SOS alerts' },
 ];
 
 const enter = (index: number) => FadeInDown.duration(theme.motion.slow).delay(70 * index);
 
 export default function HomeScreen() {
-  const { state } = useAuth();
+  const { state, activeSos } = useAuth();
   const [server, setServer] = useState<HealthResult | null>(null);
+  const [sosActive, setSosActive] = useState(false);
 
   const checkServer = useCallback(async () => {
     setServer(null);
@@ -28,6 +30,19 @@ export default function HomeScreen() {
   useEffect(() => {
     checkServer();
   }, [checkServer]);
+
+  // Each time Home is shown: is an SOS still active? (It stays active until "I'm safe".)
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      activeSos()
+        .then((event) => live && setSosActive(event !== null))
+        .catch(() => {}); // offline: the hold button below still works
+      return () => {
+        live = false;
+      };
+    }, [activeSos]),
+  );
 
   if (state.status !== 'signedIn') {
     return null; // the navigator is about to switch away
@@ -52,6 +67,27 @@ export default function HomeScreen() {
           accessibilityLabel="Open your profile">
           <Avatar name={user.displayName} size={48} />
         </Pressable>
+      </Animated.View>
+
+      <Animated.View entering={enter(1)} style={styles.section}>
+        {sosActive ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/sos', params: { view: '1' } })}
+            accessibilityRole="button"
+            accessibilityLabel="SOS is active. Open it"
+            style={({ pressed }) => [styles.sosActive, pressed && styles.pressed]}>
+            <Icon name="sos" size={24} color={theme.colors.danger} />
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">SOS is active</Text>
+              <Text variant="caption" color="textMuted">
+                Tap to open it, or to tell us you're safe
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={theme.colors.textSubtle} />
+          </Pressable>
+        ) : (
+          <SosHoldButton onActivate={() => router.push('/sos')} />
+        )}
       </Animated.View>
 
       <Animated.View entering={enter(1)}>
@@ -90,6 +126,12 @@ export default function HomeScreen() {
           title="Safety map"
           subtitle="See community reports around you"
           onPress={() => router.push('/map')}
+        />
+        <ActionCard
+          icon="group"
+          title="Trusted contacts"
+          subtitle="Choose who your SOS is for"
+          onPress={() => router.push('/contacts')}
         />
         <ActionCard
           icon="add_location_alt"
@@ -192,6 +234,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primarySoft,
   },
   pressed: { opacity: 0.85 },
+  sosActive: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+    borderRadius: theme.radii.lg,
+    backgroundColor: theme.colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 77, 79, 0.5)',
+  },
   // flexWrap: with large text sizes the pill moves to its own line instead of being cut off.
   sectionHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },

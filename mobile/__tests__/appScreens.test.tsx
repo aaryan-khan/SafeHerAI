@@ -13,6 +13,8 @@ jest.mock('@/auth/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('@/api/health', () => ({ checkHealth: jest.fn() }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) },
+  // Runs the callback once, like a screen coming into focus.
+  useFocusEffect: (callback: () => void) => require('react').useEffect(callback, [callback]),
 }));
 
 const USER = {
@@ -29,6 +31,7 @@ function fakeAuth(overrides: Record<string, unknown> = {}) {
     logout: jest.fn().mockResolvedValue(undefined),
     reloadProfile: jest.fn().mockResolvedValue(undefined),
     updateDisplayName: jest.fn().mockResolvedValue(undefined),
+    activeSos: jest.fn().mockResolvedValue(null),
     ...overrides,
   };
   (useAuth as jest.Mock).mockReturnValue(auth);
@@ -66,9 +69,30 @@ describe('HomeScreen', () => {
     await render(<HomeScreen />);
     await screen.findByLabelText('Connected');
 
-    expect(screen.getByLabelText('Trusted contacts, coming soon')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Trusted contacts/ })).toBeNull();
+    expect(screen.getByLabelText('Safe Walk, coming soon')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Real SOS alerts, coming soon')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Safe Walk/ })).toBeNull();
     expect(screen.getByText(/In an emergency in India, call/)).toHaveTextContent(/112/);
+  });
+
+  it('starts SOS only after holding the button, and goes to the countdown', async () => {
+    fakeAuth();
+    await render(<HomeScreen />);
+    await screen.findByLabelText('Connected');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'SOS' }));
+    expect(router.push).not.toHaveBeenCalledWith('/sos');
+    await fireEvent(screen.getByTestId('sos-hold-button'), 'longPress');
+    expect(router.push).toHaveBeenCalledWith('/sos');
+  });
+
+  it('shows an active SOS instead of the hold button, and opens it without a new countdown', async () => {
+    fakeAuth({ activeSos: jest.fn().mockResolvedValue({ id: 'sos-1', status: 'ACTIVE' }) });
+    await render(<HomeScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'SOS is active. Open it' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/sos', params: { view: '1' } });
+    expect(screen.queryByTestId('sos-hold-button')).toBeNull();
   });
 
   it('opens the report form', async () => {

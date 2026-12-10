@@ -66,6 +66,8 @@ export default function ProfileScreen() {
         </Text>
         <ListItem icon="edit" title="Edit display name" subtitle="Change how your name appears" onPress={() => router.push('/edit-profile')} />
         <ListItem icon="list_alt" title="My reports" subtitle="Check on or delete reports you sent" onPress={() => router.push('/my-reports')} />
+        <ListItem icon="group" title="Trusted contacts" subtitle="People to alert when you use SOS" onPress={() => router.push('/contacts')} />
+        <ListItem icon="history" title="SOS history" subtitle="Your past SOS events" onPress={() => router.push('/sos-history')} />
         <ListItem icon="calendar_today" title="Member since" subtitle={formatDate(user.createdAt)} />
         <ListItem icon="refresh" title="Refresh profile" subtitle="Load the latest details from the server" onPress={onReload} />
       </Card>

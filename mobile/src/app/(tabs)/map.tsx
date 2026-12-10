@@ -21,6 +21,7 @@ import { areaFromBounds, isAreaTooLarge, type Incident } from '@/api/incidents';
 import { useAuth } from '@/auth/AuthContext';
 import { AreaSummaryPanel, type SummaryState } from '@/map/AreaSummaryPanel';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
+import { SosHoldButton } from '@/sos/SosHoldButton';
 import {
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
@@ -323,6 +324,7 @@ export default function MapScreen() {
             Safety map
           </Text>
           {hasDemo ? <StatusPill label="Demo data" tone="warning" /> : null}
+          <SosHoldButton size="compact" onActivate={() => router.push('/sos')} />
           <Pressable
             onPress={() => setShowLegend((value) => !value)}
             accessibilityRole="button"

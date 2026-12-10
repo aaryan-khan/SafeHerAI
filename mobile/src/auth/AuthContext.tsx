@@ -3,6 +3,7 @@ import { ApiError, createApiClient, type User } from '@/api/client';
 import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import type { LatLon, RouteComparison } from '@/api/routes';
+import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
 import { secureTokenStore } from '@/auth/tokenStorage';
 import { API_URL } from '@/config/env';
 
@@ -33,6 +34,14 @@ type AuthContextValue = {
   reportIncident(report: NewReport): Promise<OwnIncident>;
   myIncidents(): Promise<OwnIncident[]>;
   deleteIncident(id: string): Promise<void>;
+  contacts(): Promise<ContactList>;
+  addContact(input: ContactInput): Promise<Contact>;
+  updateContact(id: string, input: ContactInput): Promise<Contact>;
+  deleteContact(id: string): Promise<void>;
+  startSos(request: StartSos): Promise<SosEvent>;
+  activeSos(): Promise<SosEvent | null>;
+  resolveSos(id: string): Promise<SosEvent>;
+  sosHistory(): Promise<SosEvent[]>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -102,6 +111,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reportIncident: (report) => api.reportIncident(report),
       myIncidents: () => api.myIncidents(),
       deleteIncident: (id) => api.deleteIncident(id),
+      contacts: () => api.contacts(),
+      addContact: (input) => api.addContact(input),
+      updateContact: (id, input) => api.updateContact(id, input),
+      deleteContact: (id) => api.deleteContact(id),
+      startSos: (request) => api.startSos(request),
+      activeSos: () => api.activeSos(),
+      resolveSos: (id) => api.resolveSos(id),
+      sosHistory: () => api.sosHistory(),
     }),
     [api, restore, state],
   );

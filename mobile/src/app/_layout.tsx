@@ -76,6 +76,10 @@ function RootNavigator() {
         <Stack.Screen name="report" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="my-reports" />
         <Stack.Screen name="routes" options={{ animation: 'slide_from_bottom' }} />
+        {/* No swipe-back on SOS: the countdown has its own big Cancel button. */}
+        <Stack.Screen name="sos" options={{ animation: 'fade', gestureEnabled: false }} />
+        <Stack.Screen name="contacts" />
+        <Stack.Screen name="sos-history" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/home">
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
