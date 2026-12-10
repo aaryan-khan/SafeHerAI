@@ -26,3 +26,6 @@ safeherai:
     per-account:
       capacity: 3
       period: 1m
+  walks:
+    # Tests call WalkService.escalateOverdue() themselves with a chosen time, so the timer is off.
+    escalation-enabled: false

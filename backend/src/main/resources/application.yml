@@ -59,6 +59,14 @@ safeherai:
     # From ALERTS_MODE in .env. "dry_run" = record SOS alerts but send NOTHING.
     # It is the only mode in this version: any other value stops the backend from starting.
     mode: ${ALERTS_MODE:dry_run}
+  walks:
+    # Minutes after the expected arrival before the server starts an SOS for a walk that wasn't checked in.
+    grace-minutes: 10
+    # A walk can be extended, but never beyond this in total (6 hours).
+    max-total-minutes: 360
+    # How often the server looks for overdue walks.
+    check-every: 30s
+    escalation-enabled: true
   routing:
     ors:
       # Comes from ORS_API_KEY in the repo-root .env file. Empty = route comparison is switched off.
