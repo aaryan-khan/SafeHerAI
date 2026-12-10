@@ -55,6 +55,22 @@ safeherai:
   reports:
     max-per-hour: 5
     max-per-day: 20
+  routing:
+    ors:
+      # Comes from ORS_API_KEY in the repo-root .env file. Empty = route comparison is switched off.
+      # The key stays on the server: it is never sent to the phone app.
+      api-key: ${ORS_API_KEY:}
+      base-url: https://api.heigit.org/openrouteservice
+      connect-timeout: 5s
+      read-timeout: 15s
+    # Walking routes only, so start and destination must be close-ish.
+    max-distance-meters: 10000
+    # Reports within this many metres of a route line count for that route.
+    corridor-meters: 50
+    # Per-account limit, to protect the free routing quota (2,000 routes a day).
+    per-account:
+      capacity: 30
+      period: 1h
   # Per-IP limits for the public auth endpoints and map queries.
   rate-limit:
     login:

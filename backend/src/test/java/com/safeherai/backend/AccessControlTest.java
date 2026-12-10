@@ -70,12 +70,15 @@ class AccessControlTest extends IntegrationTest {
 
     // ---------- Bad tokens ----------
 
-    @Test
+    @Test 
     void tamperedTokenIsRejected() throws Exception {
         String token = json(register(uniqueEmail()), "$.accessToken");
-        char last = token.charAt(token.length() - 1);
-        String tampered = token.substring(0, token.length() - 1) + (last == 'A' ? 'B' : 'A');
-
+        // Change the FIRST character of the signature. The last one can be partly filler,
+        // so changing it sometimes leaves the signature unchanged (and the token valid).
+        int signatureStart = token.lastIndexOf('.') + 1;
+        char first = token.charAt(signatureStart);
+        String tampered = token.substring(0, signatureStart) + (first == 'A' ? 'B' : 'A')
+                + token.substring(signatureStart + 1);
         mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + tampered))
                 .andExpect(status().isUnauthorized());
     }

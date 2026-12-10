@@ -19,3 +19,10 @@ safeherai:
     map-query:
       capacity: 10
       period: 1m
+  routing:
+    ors:
+      # Tests never call the real service: a fake provider replaces it (see FakeRoutingProvider).
+      api-key: ""
+    per-account:
+      capacity: 3
+      period: 1m
