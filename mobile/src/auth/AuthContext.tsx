@@ -4,6 +4,7 @@ import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import type { LatLon, RouteComparison } from '@/api/routes';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
+import type { StartWalk, Walk } from '@/api/walks';
 import { secureTokenStore } from '@/auth/tokenStorage';
 import { API_URL } from '@/config/env';
 
@@ -42,6 +43,12 @@ type AuthContextValue = {
   activeSos(): Promise<SosEvent | null>;
   resolveSos(id: string): Promise<SosEvent>;
   sosHistory(): Promise<SosEvent[]>;
+  startWalk(request: StartWalk): Promise<Walk>;
+  activeWalk(): Promise<Walk | null>;
+  walkLocation(id: string, location: { latitude: number; longitude: number; accuracyMeters?: number }): Promise<Walk>;
+  extendWalk(id: string, minutes: number): Promise<Walk>;
+  arriveWalk(id: string): Promise<Walk>;
+  cancelWalk(id: string): Promise<Walk>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -119,6 +126,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       activeSos: () => api.activeSos(),
       resolveSos: (id) => api.resolveSos(id),
       sosHistory: () => api.sosHistory(),
+      startWalk: (request) => api.startWalk(request),
+      activeWalk: () => api.activeWalk(),
+      walkLocation: (id, location) => api.walkLocation(id, location),
+      extendWalk: (id, minutes) => api.extendWalk(id, minutes),
+      arriveWalk: (id) => api.arriveWalk(id),
+      cancelWalk: (id) => api.cancelWalk(id),
     }),
     [api, restore, state],
   );

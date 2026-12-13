@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { checkHealth, type HealthResult } from '@/api/health';
+import { clockTime, type Walk } from '@/api/walks';
 import { useAuth } from '@/auth/AuthContext';
 import { API_URL } from '@/config/env';
 import { greetingFor, tipForDate } from '@/content/safetyTips';
@@ -11,16 +12,16 @@ import { Avatar, Card, Icon, Screen, Skeleton, StatusPill, Text, theme, type Ico
 
 /** Features that are planned but not built yet. Shown clearly as "Coming soon" and not tappable. */
 const UPCOMING: { icon: IconName; title: string }[] = [
-  { icon: 'directions_walk', title: 'Safe Walk' },
   { icon: 'notifications_active', title: 'Real SOS alerts' },
 ];
 
 const enter = (index: number) => FadeInDown.duration(theme.motion.slow).delay(70 * index);
 
 export default function HomeScreen() {
-  const { state, activeSos } = useAuth();
+  const { state, activeSos, activeWalk } = useAuth();
   const [server, setServer] = useState<HealthResult | null>(null);
   const [sosActive, setSosActive] = useState(false);
+  const [walk, setWalk] = useState<Walk | null>(null);
 
   const checkServer = useCallback(async () => {
     setServer(null);
@@ -38,10 +39,13 @@ export default function HomeScreen() {
       activeSos()
         .then((event) => live && setSosActive(event !== null))
         .catch(() => {}); // offline: the hold button below still works
+      activeWalk()
+        .then((w) => live && setWalk(w))
+        .catch(() => {});
       return () => {
         live = false;
       };
-    }, [activeSos]),
+    }, [activeSos, activeWalk]),
   );
 
   if (state.status !== 'signedIn') {
@@ -121,6 +125,31 @@ export default function HomeScreen() {
       </Animated.View>
 
       <Animated.View entering={enter(2)} style={styles.actions}>
+        {walk ? (
+          <Pressable
+            onPress={() => router.push('/walk')}
+            accessibilityRole="button"
+            accessibilityLabel={`Safe Walk in progress. Arrive by ${clockTime(walk.expectedArrivalAt)}. Open`}
+            style={({ pressed }) => [styles.mapCard, styles.walkActive, pressed && styles.pressed]}>
+            <View style={styles.mapIcon}>
+              <Icon name="directions_walk" size={26} color={theme.colors.primary} />
+            </View>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">Safe Walk in progress</Text>
+              <Text variant="label" color="textMuted">
+                Arrive by {clockTime(walk.expectedArrivalAt)} · tap to check in
+              </Text>
+            </View>
+            <Icon name="chevron_right" size={24} color={theme.colors.textSubtle} />
+          </Pressable>
+        ) : (
+          <ActionCard
+            icon="directions_walk"
+            title="Safe Walk"
+            subtitle="Set a timer for your walk. An SOS starts if you don't check in"
+            onPress={() => router.push('/walk')}
+          />
+        )}
         <ActionCard
           icon="map"
           title="Safety map"
@@ -211,6 +240,7 @@ function ActionCard({ icon, title, subtitle, onPress }: { icon: IconName; title:
 
 const styles = StyleSheet.create({
   actions: { gap: theme.spacing.sm },
+  walkActive: { borderWidth: 1, borderColor: theme.colors.primary },
   header: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, marginTop: theme.spacing.xs },
   flex: { flex: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm, minHeight: 32 },

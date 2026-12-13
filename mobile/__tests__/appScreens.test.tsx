@@ -32,6 +32,7 @@ function fakeAuth(overrides: Record<string, unknown> = {}) {
     reloadProfile: jest.fn().mockResolvedValue(undefined),
     updateDisplayName: jest.fn().mockResolvedValue(undefined),
     activeSos: jest.fn().mockResolvedValue(null),
+    activeWalk: jest.fn().mockResolvedValue(null),
     ...overrides,
   };
   (useAuth as jest.Mock).mockReturnValue(auth);
@@ -69,9 +70,9 @@ describe('HomeScreen', () => {
     await render(<HomeScreen />);
     await screen.findByLabelText('Connected');
 
-    expect(screen.getByLabelText('Safe Walk, coming soon')).toBeOnTheScreen();
     expect(screen.getByLabelText('Real SOS alerts, coming soon')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: /Safe Walk/ })).toBeNull();
+    expect(screen.queryByLabelText('Safe Walk, coming soon')).toBeNull(); // built in M9
+    expect(screen.queryByRole('button', { name: /Real SOS alerts/ })).toBeNull();
     expect(screen.getByText(/In an emergency in India, call/)).toHaveTextContent(/112/);
   });
 
@@ -213,5 +214,26 @@ describe('home content helpers', () => {
     expect(validateDisplayName('Priya S.')).toBeUndefined();
     expect(validateDisplayName('   ')).toBe('Please enter a display name.');
     expect(validateDisplayName('x'.repeat(51))).toContain('at most 50');
+  });
+});
+
+describe('HomeScreen: Safe Walk', () => {
+  it('opens Safe Walk when no walk is running', async () => {
+    fakeAuth();
+    await render(<HomeScreen />);
+    await screen.findByLabelText('Connected');
+    await fireEvent.press(screen.getByRole('button', { name: /^Safe Walk\. Set a timer/ }));
+    expect(router.push).toHaveBeenCalledWith('/walk');
+  });
+
+  it('shows a running walk with its arrival time instead', async () => {
+    fakeAuth({
+      activeWalk: jest.fn().mockResolvedValue({ id: 'w1', status: 'ACTIVE', expectedArrivalAt: '2026-12-10T14:30:00Z' }),
+    });
+    await render(<HomeScreen />);
+    const card = await screen.findByRole('button', { name: /Safe Walk in progress\. Arrive by/ });
+    expect(screen.queryByRole('button', { name: /^Safe Walk\. Set a timer/ })).toBeNull();
+    await fireEvent.press(card);
+    expect(router.push).toHaveBeenCalledWith('/walk');
   });
 });

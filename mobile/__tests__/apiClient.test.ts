@@ -221,6 +221,37 @@ describe('api client', () => {
     expect(server.calls.at(-1)!.path).toBe('/api/v1/sos/active');
   });
 
+  it('walk calls use the right paths, and activeWalk returns null on 204', async () => {
+    const walk = { id: 'w 1', status: 'ACTIVE' };
+    const server = fakeServer((path) => {
+      if (path === '/api/v1/auth/login') return { status: 200, body: tokens(1) };
+      if (path === '/api/v1/walks/active') return { status: 204 };
+      return { status: 200, body: walk };
+    });
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+
+    await expect(api.activeWalk()).resolves.toBeNull();
+    await api.startWalk({ clientRequestId: 'r1', durationMinutes: 20, latitude: 19, longitude: 72.8 });
+    await api.walkLocation('w 1', { latitude: 19.01, longitude: 72.81, accuracyMeters: 9 });
+    await api.extendWalk('w 1', 10);
+    await api.arriveWalk('w 1');
+    await api.cancelWalk('w 1');
+
+    const sent = server.calls.slice(1).map((c) => `${c.init.method ?? 'GET'} ${c.path}`);
+    expect(sent).toEqual([
+      'GET /api/v1/walks/active',
+      'POST /api/v1/walks',
+      'POST /api/v1/walks/w%201/location',
+      'POST /api/v1/walks/w%201/extend',
+      'POST /api/v1/walks/w%201/arrive',
+      'POST /api/v1/walks/w%201/cancel',
+    ]);
+    expect(body(server.calls[2].init)).toEqual({ clientRequestId: 'r1', durationMinutes: 20, latitude: 19, longitude: 72.8 });
+    expect(body(server.calls[4].init)).toEqual({ minutes: 10 });
+    expect(server.calls.slice(1).every((c) => auth(c.init) === 'Bearer access-1')).toBe(true);
+  });
+
   it('updates and deletes contacts by id', async () => {
     const server = fakeServer((path) =>
       path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 200, body: {} },

@@ -43,11 +43,17 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SafeHerAI uses your location only while the app is open, to show the map around you. Your exact position is not sent to the server; it only receives the map area you are viewing.",
+          "locationWhenInUsePermission": "SafeHerAI uses your location only while the app is open: to show the map around you, to place a report, and to share your position during an SOS or a Safe Walk. It is never tracked in the background.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "isAndroidBackgroundLocationEnabled": false,
           "isAndroidForegroundServiceEnabled": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#7C5CFF"
         }
       ]
     ],

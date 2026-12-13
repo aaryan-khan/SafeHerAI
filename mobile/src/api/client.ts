@@ -2,6 +2,7 @@ import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 import type { LatLon, RouteComparison } from './routes';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
+import type { StartWalk, Walk } from './walks';
 /**
  * Talks to the SafeHerAI backend.
  *
@@ -257,6 +258,28 @@ export function createApiClient({
     },
     async sosHistory(): Promise<SosEvent[]> {
       return (await authed<{ items: SosEvent[] }>('/api/v1/sos/history')).items;
+    },
+
+    // ---------- Safe Walk ----------
+    /** Starts a walk, or returns the one already active. Safe to retry with the same clientRequestId. */
+    startWalk(request: StartWalk): Promise<Walk> {
+      return authed<Walk>('/api/v1/walks', { method: 'POST', body: request, timeoutMs: 15_000 });
+    },
+    /** The active walk, or null if there is none (the server answers 204). */
+    async activeWalk(): Promise<Walk | null> {
+      return (await authed<Walk | undefined>('/api/v1/walks/active')) ?? null;
+    },
+    walkLocation(id: string, location: { latitude: number; longitude: number; accuracyMeters?: number }): Promise<Walk> {
+      return authed<Walk>(`/api/v1/walks/${encodeURIComponent(id)}/location`, { method: 'POST', body: location });
+    },
+    extendWalk(id: string, minutes: number): Promise<Walk> {
+      return authed<Walk>(`/api/v1/walks/${encodeURIComponent(id)}/extend`, { method: 'POST', body: { minutes } });
+    },
+    arriveWalk(id: string): Promise<Walk> {
+      return authed<Walk>(`/api/v1/walks/${encodeURIComponent(id)}/arrive`, { method: 'POST' });
+    },
+    cancelWalk(id: string): Promise<Walk> {
+      return authed<Walk>(`/api/v1/walks/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
     },
     
     /**

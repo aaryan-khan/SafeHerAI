@@ -1,4 +1,5 @@
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -11,6 +12,10 @@ import Animated, {
 } from 'react-native-reanimated';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { EmptyState, LogoMark, Screen, Text, theme, useAppFonts } from '@/ui';
+import { showNotificationsWhileOpen } from '@/walk/reminders';
+
+// Safe Walk reminders that arrive while SafeHerAI is open still show as a banner.
+showNotificationsWhileOpen();
 
 // Keep the splash screen visible until the fonts are ready, so text never "jumps".
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -41,6 +46,16 @@ export default function RootLayout() {
  */
 function RootNavigator() {
   const { state, retry } = useAuth();
+
+  // Tapping a Safe Walk reminder opens the Safe Walk screen (only when signed in).
+  const response = Notifications.useLastNotificationResponse();
+  const tappedUrl = response?.notification.request.content.data?.url;
+  const isSignedIn = state.status === 'signedIn';
+  useEffect(() => {
+    if (isSignedIn && tappedUrl === '/walk') {
+      router.push('/walk');
+    }
+  }, [isSignedIn, tappedUrl, response]);
 
   if (state.status === 'loading') {
     return <LoadingScreen />;
@@ -80,6 +95,7 @@ function RootNavigator() {
         <Stack.Screen name="sos" options={{ animation: 'fade', gestureEnabled: false }} />
         <Stack.Screen name="contacts" />
         <Stack.Screen name="sos-history" />
+        <Stack.Screen name="walk" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/home">
         <Stack.Screen name="index" options={{ animation: 'fade' }} />
