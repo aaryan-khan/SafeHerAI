@@ -33,7 +33,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M7 | Route comparison | ✅ Done (facts only, no route ranking) |
 | M8 | Trusted contacts & SOS (dry run) | ✅ Done (dry run only: no real alerts) |
 | M9 | Safe Walk | ✅ Done (reminders on the phone, SOS from the server, dry run only) |
-| M10 | AI/ML service | 🚧 In progress (AI service done) |
+| M10 | AI/ML service | 🚧 In progress (AI service and backend done) |
 | M11 | Hardening & release prep | ⏳ Not started |
 
 

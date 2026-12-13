@@ -4,7 +4,10 @@ import com.safeherai.backend.common.ApiException;
 import com.safeherai.backend.incident.IncidentRepository;
 import com.safeherai.backend.incident.ModerateIncidentRequest;
 import com.safeherai.backend.incident.OwnIncidentResponse;
+import com.safeherai.backend.textcheck.TextCheck;
+import com.safeherai.backend.textcheck.TextCheckRepository;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,18 +29,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModerationController {
 
     private final IncidentRepository incidents;
+    private final TextCheckRepository textChecks;
 
-    public ModerationController(IncidentRepository incidents) {
+    public ModerationController(IncidentRepository incidents, TextCheckRepository textChecks) {
         this.incidents = incidents;
+        this.textChecks = textChecks;
     }
 
-    public record ReviewQueue(List<OwnIncidentResponse> items) {
+    public record ReviewQueue(List<ModerationItem> items) {
     }
 
-    /** Oldest first: reports still unverified, or with text nobody has approved yet. */
+    /** Oldest first: reports still unverified, or with text nobody has approved yet, with any AI hints. */
     @GetMapping
     public ReviewQueue queue() {
-        return new ReviewQueue(incidents.findNeedingReview(100));
+        List<OwnIncidentResponse> reports = incidents.findNeedingReview(100);
+        Map<java.util.UUID, TextCheck> hints = textChecks.findAll(reports.stream().map(OwnIncidentResponse::id).toList());
+        return new ReviewQueue(reports.stream().map(r -> ModerationItem.of(r, hints.get(r.id()))).toList());
     }
 
     @PatchMapping("/{id}")

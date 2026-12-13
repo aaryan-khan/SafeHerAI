@@ -87,10 +87,18 @@ public class IncidentRepository {
 
     /** Erases the text and marks the report deleted. Returns false if it isn't this user's (or doesn't exist). */
     public boolean softDelete(UUID id, UUID reporter) {
-        return jdbc.update("""
+        boolean deleted = jdbc.update("""
                 UPDATE incidents SET deleted_at = now(), description = NULL, description_approved = FALSE
                 WHERE id = ? AND reported_by = ? AND deleted_at IS NULL
                 """, id, reporter) == 1;
+        if (deleted) {
+            forgetTextHints(id); // the text is gone, so are the AI hints about it
+        }
+        return deleted;
+    }
+
+    private void forgetTextHints(UUID id) {
+        jdbc.update("DELETE FROM incident_text_checks WHERE incident_id = ?", id);
     }
 
     /** User reports a moderator still needs to look at: unverified, or with text nobody has approved yet. */
@@ -105,6 +113,9 @@ public class IncidentRepository {
 
     /** Applies a moderator's decision. Fields left null stay as they are. */
     public boolean moderate(UUID id, UUID moderator, ModerateIncidentRequest change) {
+        if (Boolean.TRUE.equals(change.removeDescription())) {
+            forgetTextHints(id);
+        }
         return jdbc.update("""
                 UPDATE incidents SET
                     verification_status  = COALESCE(?, verification_status),

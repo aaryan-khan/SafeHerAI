@@ -37,6 +37,17 @@ Start it (it listens on this computer only, port 8000):
 bash ai-service/run.sh
 ```
 
+## How the backend uses it
+
+When both are running, the backend:
+
+- sends each saved report's text to `/v1/analyze-text` in the background (every 15 seconds) and
+  stores only the hints (kinds of details found, suggested category) for moderators;
+- offers `POST /api/v1/text-check` to the app, for a gentle note while someone types.
+
+If this service is stopped, reports, SOS and Safe Walk all keep working; there are just no hints.
+Reports saved meanwhile get their hints once the service is back.
+
 ## Tests and evaluation
 
 ```bash

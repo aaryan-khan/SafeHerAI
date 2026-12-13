@@ -67,6 +67,21 @@ safeherai:
     # How often the server looks for overdue walks.
     check-every: 30s
     escalation-enabled: true
+  ai:
+    # The internal AI service (ai-service/, start it with: bash ai-service/run.sh).
+    # It only gives HINTS about report text. SOS, Safe Walk and alerts never use it.
+    base-url: ${AI_SERVICE_URL:http://127.0.0.1:8000}
+    # From AI_SERVICE_TOKEN in the root .env. Empty = AI hints are switched off; everything else still works.
+    token: ${AI_SERVICE_TOKEN:}
+    connect-timeout: 1s
+    read-timeout: 2s
+    # How often saved reports without hints are sent to the AI service.
+    check-every: 15s
+    check-enabled: true
+    # "Check while typing" requests per account.
+    live-check:
+      capacity: 60
+      period: 10m
   routing:
     ors:
       # Comes from ORS_API_KEY in the repo-root .env file. Empty = route comparison is switched off.
