@@ -1,0 +1,36 @@
+name: AI service CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["ai-service/**", ".github/workflows/ai-service-ci.yml"]
+  pull_request:
+    paths: ["ai-service/**", ".github/workflows/ai-service-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-service
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: ai-service/requirements-dev.txt
+
+      - name: Install exact dependencies
+        run: pip install -r requirements-dev.txt
+
+      # The tests set their own throwaway AI_SERVICE_TOKEN; no secret is needed.
+      - name: Test
+        run: python -m pytest -q
+
+      - name: Synthetic evaluation (for the log only)
+        run: python scripts/evaluate_category.py

@@ -1,0 +1,130 @@
+# SYNTHETIC EXAMPLES, written by the SafeHerAI developers. NOT real reports.
+# They only teach the category suggester what each category usually sounds like.
+# Any accuracy measured on them says nothing about real-world performance.
+# Columns: category,text
+category,text
+HARASSMENT,A man passed lewd comments at me near the bus stop
+HARASSMENT,Some boys were catcalling and whistling at girls outside the college
+HARASSMENT,A guy touched me inappropriately in the crowded train
+HARASSMENT,Two men shouted vulgar things at me while I was walking home
+HARASSMENT,Someone kept making obscene gestures at women from his bike
+HARASSMENT,A man flashed at us near the park gate
+HARASSMENT,Got groped in the bus during rush hour
+HARASSMENT,A shopkeeper made sexual remarks and would not stop
+HARASSMENT,Ladke cheed rahe the aur gande comments kar rahe the
+HARASSMENT,Auto driver was saying dirty things to me
+HARASSMENT,A drunk man grabbed my arm and would not let go
+HARASSMENT,Men were passing comments on every girl who walked past
+HARASSMENT,Someone rubbed against me deliberately in the metro
+HARASSMENT,Group of boys teasing and harassing women at the corner
+HARASSMENT,He tried to touch me and laughed when I shouted
+HARASSMENT,Eve teasing happens here every evening
+HARASSMENT,A man exposed himself near the subway entrance
+HARASSMENT,The conductor kept brushing his hand against me
+HARASSMENT,Bike riders slowed down to say obscene things
+HARASSMENT,Kuch log seeti maar rahe the aur pareshan kar rahe the
+HARASSMENT,A stranger made unwanted advances and called me names
+HARASSMENT,I was verbally abused by a man at the station
+HARASSMENT,Someone pinched me in the crowd and ran away
+HARASSMENT,The man kept asking for my number and would not leave me alone
+HARASSMENT,Guys sitting at the tea stall pass comments on women
+STALKING,A man followed me from the station all the way to my building
+STALKING,Someone on a bike kept following my auto for two kilometres
+STALKING,The same guy waits outside my office every day and watches me
+STALKING,I noticed a man following me through three different lanes
+STALKING,A car slowly followed me while I walked home at night
+STALKING,He keeps showing up wherever I go
+STALKING,Ek aadmi mera peecha kar raha tha station se ghar tak
+STALKING,A stranger was trailing me and stopped whenever I stopped
+STALKING,Someone has been following me from the gym for a week
+STALKING,A man kept walking behind me and changed direction when I did
+STALKING,I was followed by two men from the market to my lane
+STALKING,The same person was watching my house from across the road
+STALKING,Someone was secretly taking photos of me and following me
+STALKING,A guy followed me into the mall and then onto the bus
+STALKING,Koi bike wala roz college ke bahar intezaar karta hai aur peeche aata hai
+STALKING,He tracked me down after I blocked him and turned up at my stop
+STALKING,A man got off at my stop and kept following me
+STALKING,Someone kept circling the block on a scooter watching me
+STALKING,I keep seeing the same man near my hostel every night
+STALKING,A stranger followed me home and stood outside the gate
+STALKING,He followed me from the ATM and would not stop
+STALKING,The man walked behind me for ten minutes and hid when I turned
+STALKING,A van followed me slowly as I walked to the station
+STALKING,Same guy follows me to coaching class every day
+STALKING,I was being followed by a man on foot near the railway bridge
+POOR_LIGHTING,The streetlights on this road have not worked for weeks
+POOR_LIGHTING,The lane behind the market is completely dark at night
+POOR_LIGHTING,No lights under the flyover after 7 pm
+POOR_LIGHTING,The park has no lighting and is pitch dark in the evening
+POOR_LIGHTING,Street lamp broken near the bus stop
+POOR_LIGHTING,Yahan raat ko bilkul andhera rehta hai koi light nahi
+POOR_LIGHTING,The subway entrance is very dimly lit
+POOR_LIGHTING,All the lights on the footbridge are off
+POOR_LIGHTING,Dark stretch between the station and the main road
+POOR_LIGHTING,The lights in the parking lot are broken
+POOR_LIGHTING,No street lights on the road to the hostel
+POOR_LIGHTING,The alley is unlit and scary after sunset
+POOR_LIGHTING,Half the poles here have no working bulbs
+POOR_LIGHTING,Very poor lighting near the railway crossing
+POOR_LIGHTING,The underpass is dark even in the evening
+POOR_LIGHTING,Streetlight not working since last month
+POOR_LIGHTING,Gali mein light kharab hai bahut andhera hai
+POOR_LIGHTING,The walkway along the lake has no lights
+POOR_LIGHTING,Lights near the school gate have been off for days
+POOR_LIGHTING,It is very dark near the construction site at night
+POOR_LIGHTING,Bus stop has no light so you cannot see anyone
+POOR_LIGHTING,Broken lamps all along the service road
+POOR_LIGHTING,Dimly lit stairs at the station exit
+POOR_LIGHTING,The road behind the temple is pitch black after 8
+POOR_LIGHTING,No lighting at all on this stretch of the highway
+UNSAFE_CROWD,A large drunk crowd gathers outside the liquor shop every night
+UNSAFE_CROWD,There was a huge rush and pushing on the platform
+UNSAFE_CROWD,Groups of drunk men hang around this corner in the evening
+UNSAFE_CROWD,The station gets dangerously overcrowded at peak hours
+UNSAFE_CROWD,Rowdy crowd near the bar creating trouble
+UNSAFE_CROWD,A mob gathered and started fighting near the market
+UNSAFE_CROWD,Too much crowd at the bus stop and people were shoving
+UNSAFE_CROWD,Sharaabi log yahan raat ko jama hote hain
+UNSAFE_CROWD,The festival crowd was out of control and pushing women
+UNSAFE_CROWD,Gang of men drinking and shouting on the street
+UNSAFE_CROWD,People were crushed at the entry gate of the stadium
+UNSAFE_CROWD,A big group of men loitering and blocking the footpath
+UNSAFE_CROWD,The local train was packed and there was a stampede like rush
+UNSAFE_CROWD,Drunk people fighting outside the dhaba late at night
+UNSAFE_CROWD,The rally crowd turned aggressive near the junction
+UNSAFE_CROWD,Large unruly group gathered outside the club
+UNSAFE_CROWD,Bheed bahut zyada thi aur log dhakka de rahe the
+UNSAFE_CROWD,Men gather here every night to drink and gamble
+UNSAFE_CROWD,Overcrowded foot overbridge with people pushing each other
+UNSAFE_CROWD,A violent crowd formed after an accident on the road
+UNSAFE_CROWD,Rowdy boys gather near the paan shop every evening
+UNSAFE_CROWD,The queue broke and the crowd started pushing
+UNSAFE_CROWD,A crowd of drunk men outside the wine shop on weekends
+UNSAFE_CROWD,Pushing and shoving at the metro gates during rush hour
+UNSAFE_CROWD,There was a big fight between two groups at the bus depot
+OTHER,The footpath is broken and full of holes
+OTHER,There is no CCTV camera anywhere on this road
+OTHER,Stray dogs chase people here at night
+OTHER,An unattended bag was lying near the ticket counter
+OTHER,My phone was snatched by someone on a bike
+OTHER,The public toilet has no lock on the door
+OTHER,There are no police patrols in this area
+OTHER,Open manhole on the main road
+OTHER,Chain snatching happened near the market
+OTHER,No autos or cabs available here after 10 pm
+OTHER,The road is flooded and impossible to walk on
+OTHER,Yahan koi police nahi hoti raat ko
+OTHER,The bus stop shelter is broken and has no seating
+OTHER,Someone stole my purse in the market
+OTHER,The emergency phone at the station does not work
+OTHER,Construction debris blocking the whole footpath
+OTHER,No women's waiting room at this station
+OTHER,Traffic signal is not working and crossing is dangerous
+OTHER,Garbage dumped on the road blocking the way
+OTHER,The gate of the park is locked so you must take a long detour
+OTHER,A car was driving rashly on the wrong side
+OTHER,The helpline number on the board is wrong
+OTHER,Pickpocket stole my wallet on the bus
+OTHER,The road has no footpath so you walk in traffic
+OTHER,Fake taxi drivers overcharging tourists at the airport

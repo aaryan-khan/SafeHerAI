@@ -1,0 +1,4 @@
+# Runtime packages for the SafeHerAI AI service. Exact versions, so every machine gets the same.
+fastapi==0.168.0
+uvicorn==0.56.0
+scikit-learn==1.10.0
