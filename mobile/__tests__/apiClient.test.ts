@@ -252,6 +252,25 @@ describe('api client', () => {
     expect(server.calls.slice(1).every((c) => auth(c.init) === 'Bearer access-1')).toBe(true);
   });
 
+  it('textCheck posts the text to the text-check endpoint', async () => {
+    const server = fakeServer((path) =>
+      path === '/api/v1/auth/login'
+        ? { status: 200, body: tokens(1) }
+        : { status: 200, body: { available: true, personalInfoKinds: ['PHONE'], suggestedCategory: 'STALKING' } },
+    );
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await expect(api.textCheck('he followed me')).resolves.toEqual({
+      available: true,
+      personalInfoKinds: ['PHONE'],
+      suggestedCategory: 'STALKING',
+    });
+    const call = server.calls.at(-1)!;
+    expect(call.path).toBe('/api/v1/text-check');
+    expect(call.init.method).toBe('POST');
+    expect(body(call.init)).toEqual({ text: 'he followed me' });
+  });
+
   it('updates and deletes contacts by id', async () => {
     const server = fakeServer((path) =>
       path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 200, body: {} },

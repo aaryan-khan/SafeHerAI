@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { useLocalSearchParams } from 'expo-router';
 import { ApiError } from '@/api/client';
@@ -36,10 +36,12 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/auth/AuthContext', () => ({ useAuth: jest.fn() }));
 
-function withServer(reportIncident: jest.Mock) {
-  (useAuth as jest.Mock).mockReturnValue({ reportIncident });
+function withServer(reportIncident: jest.Mock, textCheck: jest.Mock = jest.fn().mockResolvedValue(NO_HINTS)) {
+  (useAuth as jest.Mock).mockReturnValue({ reportIncident, textCheck });
   return reportIncident;
 }
+
+const NO_HINTS = { available: true, personalInfoKinds: [], suggestedCategory: null };
 
 const location = Location as jest.Mocked<typeof Location>;
 const { fake } = jest.requireMock('@maplibre/maplibre-react-native') as { fake: Record<string, any> };
@@ -213,5 +215,105 @@ describe('ReportScreen', () => {
     expect(await screen.findByText(/Can't reach the SafeHerAI server/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Details (optional)').props.value).toBe('Big crowd at the gate');
     expect(screen.getByRole('radio', { name: 'Unsafe crowd' })).toBeChecked();
+  });
+});
+
+describe('ReportScreen: text hints (AI helper)', () => {
+  // Real timers: the check waits for a 1.2 s pause in typing.
+  jest.setTimeout(15_000);
+
+  async function typeDetails(text: string) {
+    await fireEvent.changeText(screen.getByLabelText(/Details \(optional\)|What happened\?/), text);
+  }
+
+  async function waitForCheck() {
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1_400));
+    });
+  }
+
+  it('checks only after typing pauses, and warns gently about personal details', async () => {
+    const textCheck = jest.fn().mockResolvedValue({ available: true, personalInfoKinds: ['PHONE', 'VEHICLE'], suggestedCategory: null });
+    withServer(jest.fn(), textCheck);
+    await render(<ReportScreen />);
+
+    await typeDetails('  His number is 98765 43210  ');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+    });
+    expect(textCheck).not.toHaveBeenCalled(); // still typing
+    await waitForCheck();
+
+    expect(textCheck).toHaveBeenCalledTimes(1);
+    expect(textCheck).toHaveBeenCalledWith('His number is 98765 43210');
+    expect(screen.getByText(/includes a phone number and a vehicle number/)).toBeOnTheScreen();
+    expect(screen.getByText(/please remove other people's personal details/)).toBeOnTheScreen();
+    expect(screen.getByText(/They can be wrong; you decide/)).toBeOnTheScreen();
+  });
+
+  it('does not check short texts', async () => {
+    const textCheck = jest.fn().mockResolvedValue(NO_HINTS);
+    withServer(jest.fn(), textCheck);
+    await render(<ReportScreen />);
+    await typeDetails('dark lane');
+    await waitForCheck();
+    expect(textCheck).not.toHaveBeenCalled();
+  });
+
+  it('suggests a category but never picks it by itself', async () => {
+    const textCheck = jest.fn().mockResolvedValue({ available: true, personalInfoKinds: [], suggestedCategory: 'STALKING' });
+    withServer(jest.fn(), textCheck);
+    await render(<ReportScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Harassment' }));
+    await typeDetails('A man kept following me from the station');
+    await waitForCheck();
+
+    expect(screen.getByText(/Sounds like "Followed or stalked"\?/)).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Harassment' })).toBeChecked();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Use suggested category: Followed or stalked' }));
+    expect(screen.getByRole('radio', { name: 'Followed or stalked' })).toBeChecked();
+    expect(screen.queryByText(/Sounds like/)).toBeNull(); // already chosen
+  });
+
+  it('shows nothing when hints are unavailable, and sending still works when the check fails', async () => {
+    const textCheck = jest
+      .fn()
+      .mockResolvedValueOnce({ available: false, personalInfoKinds: ['PHONE'], suggestedCategory: 'STALKING' })
+      .mockRejectedValue(new ApiError('network'));
+    const server = withServer(jest.fn().mockResolvedValue({ id: 'n1' }), textCheck);
+    await render(<ReportScreen />);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Harassment' }));
+
+    await typeDetails('His number is 98765 43210');
+    await waitForCheck();
+    expect(screen.queryByText(/This looks like/)).toBeNull();
+    expect(screen.queryByText(/Sounds like/)).toBeNull();
+
+    await typeDetails('His number is 98765 43210, near the gate');
+    await waitForCheck();
+    expect(screen.queryByText(/This looks like/)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+    expect(server).toHaveBeenCalledWith(expect.objectContaining({ description: 'His number is 98765 43210, near the gate' }));
+  });
+
+  it('ignores an old answer that arrives after newer text', async () => {
+    let answerOld: (v: unknown) => void = () => {};
+    const textCheck = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise((resolve) => (answerOld = resolve)))
+      .mockResolvedValue(NO_HINTS);
+    withServer(jest.fn(), textCheck);
+    await render(<ReportScreen />);
+
+    await typeDetails('His number is 98765 43210');
+    await waitForCheck();
+    await typeDetails('Streetlights are off on this lane');
+    await waitForCheck();
+    await act(async () => {
+      answerOld({ available: true, personalInfoKinds: ['PHONE'], suggestedCategory: null });
+    });
+    expect(screen.queryByText(/This looks like/)).toBeNull();
   });
 });

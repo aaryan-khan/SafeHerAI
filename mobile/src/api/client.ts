@@ -1,6 +1,7 @@
 import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 import type { LatLon, RouteComparison } from './routes';
+import type { TextHints } from './textCheck';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
 import type { StartWalk, Walk } from './walks';
 /**
@@ -203,6 +204,10 @@ export function createApiClient({
       return authed<AreaSummary>(areaSummaryPath(latitude, longitude, radius));
     },
 
+    /** Hints about report text while typing. Short timeout: hints are optional. Nothing is stored. */
+    textCheck(text: string): Promise<TextHints> {
+      return authed<TextHints>('/api/v1/text-check', { method: 'POST', body: { text }, timeoutMs: 4_000 });
+    },
     /**
      * Up to 3 walking routes with the reports near each. The server asks an outside routing
      * service, which can be slow, so this call may take up to 30 seconds.

@@ -12,9 +12,11 @@ import {
   type IncidentCategory,
   type WhenKey,
 } from '@/api/incidents';
+import { personalInfoSentence } from '@/api/textCheck';
 import { useAuth } from '@/auth/AuthContext';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
 import { DEFAULT_CENTER, MAP_STYLE_URL } from '@/map/mapData';
+import { useTextHints } from '@/report/useTextHints';
 import { BackButton, Banner, Button, Icon, Screen, Text, TextField, theme } from '@/ui';
 
 /** Indoors a GPS fix can take a long time; after this we fall back to the last known position. */
@@ -31,7 +33,7 @@ function startFromParams(lat?: string, lon?: string): [number, number] | null {
 export default function ReportScreen() {
   const params = useLocalSearchParams<{ lat?: string; lon?: string }>();
   const fromMap = startFromParams(params.lat, params.lon);
-  const { reportIncident } = useAuth();
+  const { reportIncident, textCheck } = useAuth();
   const mapRef = useRef<MapRef>(null);
   const cameraRef = useRef<CameraRef>(null);
 
@@ -46,6 +48,10 @@ export default function ReportScreen() {
   // While a finger is on the small map, the page must not scroll, or the map can't be moved.
   const [pageScrolls, setPageScrolls] = useState(true);
   const detailsRequired = category === 'OTHER';
+  // AI hints about the text (optional, never blocking). Only shown for what was actually typed.
+  const hints = useTextHints(description, textCheck);
+  const privateNote = hints ? personalInfoSentence(hints.personalInfoKinds) : null;
+  const suggestion = hints?.suggestedCategory && hints.suggestedCategory !== category ? hints.suggestedCategory : null;
   // "Use my current location"
   const [locating, setLocating] = useState(false);
   const [showUserDot, setShowUserDot] = useState(false);
@@ -319,9 +325,45 @@ export default function ReportScreen() {
           }
           hint={`${description.trim().length}/${DESCRIPTION_MAX} characters. A moderator reads this before others can see it.`}
         />
-        <Text variant="caption" color="textSubtle">
-          Please don't include names, phone numbers, addresses or photos of people.
-        </Text>
+        {privateNote ? (
+          <Animated.View entering={FadeIn} style={styles.hint} accessibilityLiveRegion="polite" accessible>
+            <Icon name="privacy_tip" size={20} color={theme.colors.warning} />
+            <Text variant="caption" color="text" style={styles.flex}>
+              {privateNote} Others won't see your text until a moderator checks it, but please remove other people's
+              personal details.
+            </Text>
+          </Animated.View>
+        ) : (
+          <Text variant="caption" color="textSubtle">
+            Please don't include names, phone numbers, addresses or photos of people.
+          </Text>
+        )}
+        {suggestion ? (
+          <Animated.View entering={FadeIn} style={styles.suggestion}>
+            <Icon name="auto_awesome" size={18} color={theme.palette.violetLight} />
+            <Text variant="caption" color="textMuted" style={styles.flex}>
+              Sounds like "{CATEGORY[suggestion].label}"?
+            </Text>
+            <Pressable
+              onPress={() => {
+                setCategory(suggestion);
+                setCategoryError(undefined);
+                setDetailsError(undefined);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`Use suggested category: ${CATEGORY[suggestion].label}`}
+              style={({ pressed }) => [styles.useChip, pressed && styles.pressed]}>
+              <Text variant="label" color="primary">
+                Use
+              </Text>
+            </Pressable>
+          </Animated.View>
+        ) : null}
+        {suggestion || privateNote ? (
+          <Text variant="caption" color="textSubtle">
+            Hints from SafeHerAI's text helper. They can be wrong; you decide.
+          </Text>
+        ) : null}
       </View>
 
       {formError ? <Banner tone="error" message={formError} /> : null}
@@ -336,6 +378,24 @@ export default function ReportScreen() {
 const styles = StyleSheet.create({
   header: { gap: theme.spacing.xs, marginTop: theme.spacing.md },
   section: { gap: theme.spacing.sm },
+  hint: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radii.md,
+    backgroundColor: theme.colors.warningSoft,
+  },
+  suggestion: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  useChip: {
+    minHeight: theme.layout.minTouchTarget,
+    paddingHorizontal: theme.spacing.md,
+    justifyContent: 'center',
+    borderRadius: theme.radii.pill,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  pressed: { opacity: 0.7 },
   mapBox: {
     height: 220,
     borderRadius: theme.radii.lg,
