@@ -42,6 +42,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 "POST /api/v1/auth/login", props.login(),
                 "POST /api/v1/auth/register", props.register(),
                 "POST /api/v1/auth/refresh", props.refresh(),
+                // Deleting an account needs the password, so it gets the same limit as logging in.
+                "POST /api/v1/users/me/delete", props.login(),
                 "GET /api/v1/incidents", props.mapQuery(),
                 "GET /api/v1/areas/summary", props.mapQuery());
     }

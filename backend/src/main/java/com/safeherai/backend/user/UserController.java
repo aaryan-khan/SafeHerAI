@@ -9,6 +9,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserRepository users;
+    private final AccountDeletionService deletion;
 
-    public UserController(UserRepository users) {
+    public UserController(UserRepository users, AccountDeletionService deletion) {
         this.users = users;
+        this.deletion = deletion;
     }
 
     @GetMapping
@@ -40,6 +44,16 @@ public class UserController {
         User user = currentUser(jwt);
         user.setDisplayName(request.displayName().strip());
         return UserResponse.from(user);
+    }
+
+    /**
+     * Permanently deletes the signed-in account (needs the password). Reports are kept but anonymised;
+     * see AccountDeletionService. POST, not DELETE, because the request has a body.
+     */
+    @PostMapping("/delete")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMe(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody DeleteAccountRequest request) {
+        deletion.delete(UUID.fromString(jwt.getSubject()), request.password());
     }
 
     private User currentUser(Jwt jwt) {

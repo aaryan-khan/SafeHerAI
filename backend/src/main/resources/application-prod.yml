@@ -1,0 +1,18 @@
+# Settings for a real server. Turned on with SPRING_PROFILES_ACTIVE=prod (the Dockerfile does this).
+# All secrets come from environment variables set on the server, never from files in the repo.
+# See docs/deploy.md.
+
+server:
+  # The server sits behind an HTTPS proxy (the hosting platform's or Caddy/nginx). Trust its
+  # X-Forwarded-* headers so the backend knows requests were HTTPS (for HSTS) and sees the
+  # real client address (for rate limits). Only proxies on private networks are trusted.
+  forward-headers-strategy: native
+  # Finish requests in progress before shutting down during a redeploy.
+  shutdown: graceful
+
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+# Demo data: INCLUDE_DEMO_DATA must be unset or false on a real server.
+# ProductionSafetyCheck refuses to start otherwise (it is not silently ignored).

@@ -1,0 +1,9 @@
+# Keep the image small and free of anything private.
+target/
+db/
+**/.env
+**/.env.*
+*.iml
+.idea/
+.vscode/
+.DS_Store

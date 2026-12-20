@@ -10,6 +10,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import com.safeherai.backend.user.UserRepository;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
@@ -27,8 +30,17 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users) throws Exception {
         http
+                // This server only returns JSON, never web pages: tell browsers to load nothing from it,
+                // never show it inside another site, and never send where a link came from.
+                // (Spring also adds nosniff, no-cache, and HSTS on HTTPS.)
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
+                // No CORS setup on purpose: the phone app doesn't need it, and without it browsers
+                // block other websites from calling this API with someone's token.
                 // We use Bearer tokens in a header, not cookies, so CSRF protection isn't needed
                 // and no server-side session is ever created.
                 .csrf(csrf -> csrf.disable())
@@ -50,7 +62,9 @@ public class SecurityConfig {
                                 "Unauthorized", "Missing, invalid or expired access token.")))
                 .exceptionHandling(ex -> ex
                         .accessDeniedHandler((request, response, denied) -> ProblemResponses.write(response, 403,
-                                "Forbidden", "You do not have permission to do this.")));
+                                "Forbidden", "You do not have permission to do this.")))
+                // A deleted or disabled account is locked out at once, not when its token expires.
+                .addFilterAfter(new ActiveAccountFilter(users), BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 
