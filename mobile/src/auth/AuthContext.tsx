@@ -4,6 +4,7 @@ import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import type { LatLon, RouteComparison } from '@/api/routes';
 import type { TextHints } from '@/api/textCheck';
+import type { ModerationChange, ModerationItem } from '@/api/moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
 import type { StartWalk, Walk } from '@/api/walks';
 import { secureTokenStore } from '@/auth/tokenStorage';
@@ -37,6 +38,9 @@ type AuthContextValue = {
   reportIncident(report: NewReport): Promise<OwnIncident>;
   myIncidents(): Promise<OwnIncident[]>;
   deleteIncident(id: string): Promise<void>;
+  deleteAccount(password: string): Promise<void>;
+  moderationQueue(): Promise<ModerationItem[]>;
+  moderate(id: string, change: ModerationChange): Promise<OwnIncident>;
   contacts(): Promise<ContactList>;
   addContact(input: ContactInput): Promise<Contact>;
   updateContact(id: string, input: ContactInput): Promise<Contact>;
@@ -121,6 +125,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reportIncident: (report) => api.reportIncident(report),
       myIncidents: () => api.myIncidents(),
       deleteIncident: (id) => api.deleteIncident(id),
+      async deleteAccount(password) {
+        await api.deleteAccount(password);
+        setState({ status: 'signedOut', notice: 'Your account was deleted. Your reports stay on the map without your name.' });
+      },
+      moderationQueue: () => api.moderationQueue(),
+      moderate: (id, change) => api.moderate(id, change),
       contacts: () => api.contacts(),
       addContact: (input) => api.addContact(input),
       updateContact: (id, input) => api.updateContact(id, input),

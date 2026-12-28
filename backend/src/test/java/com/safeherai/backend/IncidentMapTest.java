@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +34,15 @@ class IncidentMapTest extends IntegrationTest {
     IncidentRepository repository;
 
     private String token;
+
+    /**
+     * This class inserts sample reports directly, without a sender. Remove them afterwards: otherwise
+     * they look like reports from deleted accounts and fill the moderators' queue in other tests.
+     */
+    @AfterEach
+    void removeSampleReports() {
+        jdbc.update("DELETE FROM incidents WHERE reported_by IS NULL AND NOT is_demo");
+    }
 
     @BeforeEach
     void logIn() throws Exception {

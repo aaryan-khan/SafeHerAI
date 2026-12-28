@@ -46,6 +46,6 @@ export function describeHealth(result: HealthResult): string {
     case 'unreachable':
       return 'Could not reach the server. Check the address in mobile/.env, that the backend is running, and that your phone is on the same Wi-Fi.';
     case 'not-configured':
-      return 'No server address set. Add EXPO_PUBLIC_API_URL to mobile/.env and restart Expo.';
+      return 'No usable server address. Add EXPO_PUBLIC_API_URL to mobile/.env (release builds need https://) and restart Expo.';
   }
 }

@@ -13,6 +13,12 @@ describe('normaliseApiUrl', () => {
     expect(normaliseApiUrl(' https://api.example.com ')).toBe('https://api.example.com');
   });
 
+  it('release builds refuse plain http (passwords and locations must be encrypted)', () => {
+    expect(normaliseApiUrl('http://192.168.1.20:8080', false)).toBeNull();
+    expect(normaliseApiUrl('HTTP://api.example.com', false)).toBeNull();
+    expect(normaliseApiUrl('https://api.example.com/', false)).toBe('https://api.example.com');
+  });
+
   it('rejects missing or malformed values', () => {
     expect(normaliseApiUrl(undefined)).toBeNull();
     expect(normaliseApiUrl('')).toBeNull();

@@ -288,10 +288,13 @@ export default function RoutesScreen() {
       <View style={[styles.topPanel, { top: insets.top + theme.spacing.xs }]}>
         <View style={styles.titleRow}>
           <BackButton />
-          <Text variant="subheading" accessibilityRole="header" style={styles.flex}>
-            Compare walking routes
-          </Text>
-          {comparison?.includesDemo ? <StatusPill label="Demo data" tone="warning" /> : null}
+          {/* Wraps instead of squeezing the title when the phone uses large text. */}
+          <View style={styles.titleWrap}>
+            <Text variant="subheading" accessibilityRole="header">
+              Compare walking routes
+            </Text>
+            {comparison?.includesDemo ? <StatusPill label="Demo data" tone="warning" /> : null}
+          </View>
         </View>
         <Text variant="caption" color="textMuted" accessibilityLiveRegion="polite">
           {stepText}
@@ -459,6 +462,7 @@ const styles = StyleSheet.create({
     gap: theme.spacing.xxs,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  titleWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs },
   // The bottom tip of the pin marks the centre of the map.
   pin: { position: 'absolute', left: '50%', top: '50%', marginLeft: -22, marginTop: -40, width: 44, height: 44, alignItems: 'center', justifyContent: 'flex-end' },
   // Leaves a strip at the very bottom for the map's attribution (i) button.

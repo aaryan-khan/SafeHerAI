@@ -14,6 +14,7 @@ import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
@@ -34,6 +35,15 @@ class AreaSummaryTest extends IntegrationTest {
     private String token;
     private double lat;
     private double lon;
+
+    /**
+     * This class inserts sample reports directly, without a sender. Remove them afterwards: otherwise
+     * they look like reports from deleted accounts and fill the moderators' queue in other tests.
+     */
+    @AfterEach
+    void removeSampleReports() {
+        jdbc.update("DELETE FROM incidents WHERE reported_by IS NULL AND NOT is_demo");
+    }
 
     @BeforeEach
     void setUp() throws Exception {

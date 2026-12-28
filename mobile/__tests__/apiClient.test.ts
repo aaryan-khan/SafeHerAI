@@ -271,6 +271,51 @@ describe('api client', () => {
     expect(body(call.init)).toEqual({ text: 'he followed me' });
   });
 
+  it('deleteAccount sends the password and forgets the tokens on this phone', async () => {
+    const store = memoryStore();
+    const server = fakeServer((path) => (path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 204 }));
+    const api = createApiClient({ baseUrl: BASE, tokenStore: store, fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await api.deleteAccount('my-password');
+    const call = server.calls.at(-1)!;
+    expect(call.path).toBe('/api/v1/users/me/delete');
+    expect(call.init.method).toBe('POST');
+    expect(body(call.init)).toEqual({ password: 'my-password' });
+    expect(store.value).toBeNull();
+  });
+
+  it('a wrong password keeps the session (it is a 400, not a 401)', async () => {
+    const store = memoryStore();
+    const server = fakeServer((path) =>
+      path === '/api/v1/auth/login'
+        ? { status: 200, body: tokens(1) }
+        : { status: 400, body: { title: 'Wrong password', detail: "That password isn't right." } },
+    );
+    const api = createApiClient({ baseUrl: BASE, tokenStore: store, fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await expect(api.deleteAccount('nope')).rejects.toMatchObject({ status: 400, title: 'Wrong password' });
+    expect(store.value).toBe('refresh-1');
+  });
+
+  it('loads the review queue and sends moderator decisions', async () => {
+    const server = fakeServer((path, init) =>
+      path === '/api/v1/auth/login'
+        ? { status: 200, body: tokens(1) }
+        : init.method === 'PATCH'
+          ? { status: 200, body: { id: 'r1' } }
+          : { status: 200, body: { items: [{ id: 'r1' }] } },
+    );
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await expect(api.moderationQueue()).resolves.toEqual([{ id: 'r1' }]);
+    expect(server.calls.at(-1)!.path).toBe('/api/v1/moderation/incidents');
+    await api.moderate('r1', { descriptionApproved: true });
+    const call = server.calls.at(-1)!;
+    expect(call.path).toBe('/api/v1/moderation/incidents/r1');
+    expect(call.init.method).toBe('PATCH');
+    expect(body(call.init)).toEqual({ descriptionApproved: true });
+  });
+
   it('updates and deletes contacts by id', async () => {
     const server = fakeServer((path) =>
       path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 200, body: {} },

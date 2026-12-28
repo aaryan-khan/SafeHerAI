@@ -2,6 +2,7 @@ import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 import type { LatLon, RouteComparison } from './routes';
 import type { TextHints } from './textCheck';
+import type { ModerationChange, ModerationItem } from './moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
 import type { StartWalk, Walk } from './walks';
 /**
@@ -232,6 +233,23 @@ export function createApiClient({
       await authed<void>(`/api/v1/incidents/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
+    // ---------- Moderators only (the server checks the role) ----------
+    async moderationQueue(): Promise<ModerationItem[]> {
+      return (await authed<{ items: ModerationItem[] }>('/api/v1/moderation/incidents')).items;
+    },
+    moderate(id: string, change: ModerationChange): Promise<OwnIncident> {
+      return authed<OwnIncident>(`/api/v1/moderation/incidents/${encodeURIComponent(id)}`, { method: 'PATCH', body: change });
+    },
+
+    /**
+     * Deletes the account for good (needs the password). On success the tokens on this phone are
+     * forgotten too. A wrong password is a 400, so it never looks like an expired session.
+     */
+    async deleteAccount(password: string): Promise<void> {
+      await authed<void>('/api/v1/users/me/delete', { method: 'POST', body: { password } });
+      await endSessionLocally();
+    },
+
     // ---------- Trusted contacts (only the owner can see them) ----------
     contacts(): Promise<ContactList> {
       return authed<ContactList>('/api/v1/contacts');
@@ -325,7 +343,7 @@ export function describeApiError(error: unknown): string {
   }
   switch (error.kind) {
     case 'not-configured':
-      return 'The app has no server address. Set EXPO_PUBLIC_API_URL in mobile/.env and restart Expo.';
+      return 'The app has no usable server address. Set EXPO_PUBLIC_API_URL in mobile/.env (release builds need https://) and restart Expo.';
     case 'network':
       return "Can't reach the SafeHerAI server. Check your internet connection and try again.";
     case 'timeout':

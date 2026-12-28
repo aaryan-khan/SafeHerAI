@@ -320,11 +320,15 @@ export default function MapScreen() {
       {/* ---------- Top panel: title, status, honesty notes ---------- */}
       <View style={[styles.topPanel, { top: insets.top + theme.spacing.xs }]}>
         <View style={styles.titleRow}>
-          <Text variant="subheading" accessibilityRole="header" style={styles.flex}>
-            Safety map
-          </Text>
-          {hasDemo ? <StatusPill label="Demo data" tone="warning" /> : null}
-          <SosHoldButton size="compact" onActivate={() => router.push('/sos')} />
+          {/* Wraps instead of squeezing: with large text, the pill and SOS move to a second line
+              rather than breaking "Safety map" in the middle of a word. */}
+          <View style={styles.titleWrap}>
+            <Text variant="subheading" accessibilityRole="header">
+              Safety map
+            </Text>
+            {hasDemo ? <StatusPill label="Demo data" tone="warning" /> : null}
+            <SosHoldButton size="compact" onActivate={() => router.push('/sos')} />
+          </View>
           <Pressable
             onPress={() => setShowLegend((value) => !value)}
             accessibilityRole="button"
@@ -543,7 +547,8 @@ const styles = StyleSheet.create({
     padding: theme.spacing.md,
     gap: theme.spacing.xxs,
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: theme.spacing.xs },
+  titleWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: theme.spacing.xs },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.xs, minHeight: 24 },
   iconButtonSmall: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   legend: { marginTop: theme.spacing.xs, gap: 6 },

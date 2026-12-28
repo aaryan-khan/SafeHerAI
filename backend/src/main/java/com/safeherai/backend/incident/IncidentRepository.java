@@ -102,9 +102,13 @@ public class IncidentRepository {
     }
 
     /** User reports a moderator still needs to look at: unverified, or with text nobody has approved yet. */
+    /**
+     * The moderators' queue. Demo reports are left out; reports whose sender deleted their account
+     * (reported_by is NULL) are included, so their text still gets reviewed.
+     */
     public List<OwnIncidentResponse> findNeedingReview(int limit) {
         return jdbc.query(OWN_COLUMNS + """
-                 WHERE deleted_at IS NULL AND reported_by IS NOT NULL AND moderation_status = 'VISIBLE'
+                 WHERE deleted_at IS NULL AND NOT is_demo AND moderation_status = 'VISIBLE'
                    AND (verification_status = 'UNVERIFIED' OR (description IS NOT NULL AND NOT description_approved))
                  ORDER BY created_at
                  LIMIT ?

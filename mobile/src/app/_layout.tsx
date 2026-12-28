@@ -10,6 +10,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { isModerator } from '@/api/moderation';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { EmptyState, LogoMark, Screen, Text, theme, useAppFonts } from '@/ui';
 import { showNotificationsWhileOpen } from '@/walk/reminders';
@@ -77,6 +78,7 @@ function RootNavigator() {
   }
 
   const signedIn = state.status === 'signedIn';
+  const moderator = state.status === 'signedIn' && isModerator(state.user.role);
   return (
     <Stack
       screenOptions={{
@@ -96,6 +98,11 @@ function RootNavigator() {
         <Stack.Screen name="contacts" />
         <Stack.Screen name="sos-history" />
         <Stack.Screen name="walk" />
+        <Stack.Screen name="delete-account" />
+      </Stack.Protected>
+      {/* Moderators only. The server checks the role too; this just keeps the screen out of reach. */}
+      <Stack.Protected guard={signedIn && moderator} redirectTo="/home">
+        <Stack.Screen name="moderation" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn} redirectTo="/home">
         <Stack.Screen name="index" options={{ animation: 'fade' }} />

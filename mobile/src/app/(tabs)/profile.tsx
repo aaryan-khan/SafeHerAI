@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { Role } from '@/api/client';
+import { isModerator } from '@/api/moderation';
 import { describeApiError } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { Avatar, Banner, Button, Card, ListItem, Screen, StatusPill, Text, theme } from '@/ui';
@@ -70,7 +71,27 @@ export default function ProfileScreen() {
         <ListItem icon="history" title="SOS history" subtitle="Your past SOS events" onPress={() => router.push('/sos-history')} />
         <ListItem icon="calendar_today" title="Member since" subtitle={formatDate(user.createdAt)} />
         <ListItem icon="refresh" title="Refresh profile" subtitle="Load the latest details from the server" onPress={onReload} />
+        <ListItem
+          icon="delete_forever"
+          title="Delete account"
+          subtitle="Permanently delete your account and personal data"
+          onPress={() => router.push('/delete-account')}
+        />
       </Card>
+
+      {isModerator(user.role) ? (
+        <Card style={styles.list}>
+          <Text variant="overline" color="textSubtle" style={styles.listTitle}>
+            MODERATION
+          </Text>
+          <ListItem
+            icon="fact_check"
+            title="Review reports"
+            subtitle="Approve or remove text, verify or hide reports"
+            onPress={() => router.push('/moderation')}
+          />
+        </Card>
+      ) : null}
 
       <Card style={styles.list}>
         <Text variant="overline" color="textSubtle" style={styles.listTitle}>

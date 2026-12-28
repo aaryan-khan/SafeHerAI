@@ -140,6 +140,24 @@ describe('ProfileScreen', () => {
   });
 
 
+  it('opens Delete account', async () => {
+    fakeAuth();
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: /Delete account/ }));
+    expect(router.push).toHaveBeenCalledWith('/delete-account');
+  });
+
+  it('shows Review reports only to moderators', async () => {
+    fakeAuth();
+    await render(<ProfileScreen />);
+    expect(screen.queryByText('Review reports')).toBeNull();
+
+    fakeAuth({ state: { status: 'signedIn', user: { ...USER, role: 'MODERATOR' } } });
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: /Review reports/ }));
+    expect(router.push).toHaveBeenCalledWith('/moderation');
+  });
+
   it('logs out', async () => {
     const auth = fakeAuth();
     await render(<ProfileScreen />);

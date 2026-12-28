@@ -44,6 +44,15 @@ class AccountDeletionTest extends IntegrationTest {
         assertThat(jdbc.queryForObject("SELECT reported_by FROM incidents WHERE id = ?", UUID.class, UUID.fromString(reportId)))
                 .isNull();
 
+        // Its text still waits for a moderator, so it must stay in the review queue without a sender.
+        String moderatorEmail = uniqueEmail();
+        register(moderatorEmail);
+        jdbc.update("UPDATE users SET role = 'MODERATOR' WHERE email = ?", moderatorEmail);
+        String moderator = json(login(moderatorEmail), "$.accessToken");
+        mockMvc.perform(get("/api/v1/moderation/incidents").header("Authorization", "Bearer " + moderator))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[?(@.id == '" + reportId + "')].description").value("Streetlights out on this lane"));
+
         // Locked out at once: the access token, the refresh token and the password all stop working.
         mockMvc.perform(get("/api/v1/contacts").header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
@@ -51,6 +60,22 @@ class AccountDeletionTest extends IntegrationTest {
                 .content("{\"refreshToken\":\"" + refresh + "\"}")).andExpect(status().isUnauthorized());
         mockMvc.perform(post("/api/v1/auth/login").with(uniqueIp()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void demoReportsNeverReachTheModeratorsQueue() throws Exception {
+        UUID demo = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO incidents (id, category, description, location, occurred_at, is_demo)
+                VALUES (?, 'OTHER', 'Made-up demo text', ST_SetSRID(ST_MakePoint(72.8, 19.0), 4326), now(), true)
+                """, demo);
+        String moderatorEmail = uniqueEmail();
+        register(moderatorEmail);
+        jdbc.update("UPDATE users SET role = 'MODERATOR' WHERE email = ?", moderatorEmail);
+        String body = mockMvc.perform(get("/api/v1/moderation/incidents")
+                        .header("Authorization", "Bearer " + json(login(moderatorEmail), "$.accessToken")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain(demo.toString());
     }
 
     @Test
