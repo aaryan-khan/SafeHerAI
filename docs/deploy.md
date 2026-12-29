@@ -3,6 +3,8 @@
 Status: **prepared only** (Milestone 11, decision 1A). Nothing is online. The app still talks to the
 backend on your own Wi-Fi. This guide is for the day you decide to put it on a server.
 
+For building and publishing the phone app afterwards, see `docs/release-checklist.md`.
+
 ## What runs where
 
 | Part | Where it runs | Reachable from the internet? |
