@@ -16,6 +16,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | `backend/` | Spring Boot API: the only public API |
 | `ai-service/` | Python FastAPI + scikit-learn (internal only) |
 | `infra/` | Docker and local infrastructure files |
+| `deploy/` | Server files: Docker Compose, Caddy (HTTPS), backups and checks (see `docs/server-setup.md`) |
 | `docs/` | Architecture, decisions, deploy and release guides, privacy policy draft, security notes, ML model card |
 | `tests/e2e/` | End-to-end API tests |
 
@@ -35,6 +36,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M9 | Safe Walk | ✅ Done (reminders on the phone, SOS from the server, dry run only) |
 | M10 | AI/ML service | ✅ Done (text hints only; synthetic-trained category model; no risk prediction) |
 | M11 | Hardening & release prep | ✅ Done (prepared only: nothing deployed or released; see `docs/release-checklist.md`) |
+| M12 | Put it online | 🚧 In progress (server files ready; not deployed yet) |
 
 
 ## Prerequisites

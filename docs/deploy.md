@@ -3,6 +3,9 @@
 Status: **prepared only** (Milestone 11, decision 1A). Nothing is online. The app still talks to the
 backend on your own Wi-Fi. This guide is for the day you decide to put it on a server.
 
+**Step by step on one Ubuntu server (Milestone 12):** follow `docs/server-setup.md`, which uses the files in
+`deploy/`. This page explains the parts and the rules behind them.
+
 For building and publishing the phone app afterwards, see `docs/release-checklist.md`.
 
 ## What runs where
@@ -15,7 +18,8 @@ For building and publishing the phone app afterwards, see `docs/release-checklis
 | Phone app | Users' phones | Talks only to the backend's HTTPS address |
 
 ## What you need
-1. A server or container platform that runs Docker images, with at least 1 GB of memory.
+1. A server or container platform that runs Docker images. The all-in-one server in `docs/server-setup.md`
+   (backend, database and AI service together) needs **2 GB** of memory and an x86 processor.
 2. PostgreSQL 17 **with the PostGIS extension** (not every managed database offers PostGIS: check first).
 3. A domain name and HTTPS. Most platforms provide HTTPS for you; on a plain server, put Caddy or nginx in front.
 

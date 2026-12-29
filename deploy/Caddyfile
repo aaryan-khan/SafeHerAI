@@ -1,0 +1,23 @@
+# Caddy: the only part of SafeHerAI reachable from the internet.
+# It gets and renews a free HTTPS certificate (Let's Encrypt) for SAFEHERAI_DOMAIN by itself,
+# redirects http:// to https://, and passes requests to the backend on the private network.
+# There is no access log: Caddy writes none unless a `log` line is added. Keep it that way.
+
+{$SAFEHERAI_DOMAIN} {
+	# Report text is at most 500 characters: no request needs to be large.
+	request_body {
+		max_size 64KB
+	}
+
+	# Only the API and the health check exist. Everything else gets a plain 404.
+	@api path /api/* /actuator/health
+	handle @api {
+		reverse_proxy backend:8080
+	}
+	handle {
+		respond 404
+	}
+
+	# The backend adds its own security headers (HSTS, CSP, no-referrer).
+	header -Server
+}

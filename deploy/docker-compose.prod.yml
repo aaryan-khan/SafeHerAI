@@ -1,0 +1,89 @@
+# SafeHerAI on a server: Caddy (HTTPS) -> backend -> PostGIS, and backend -> AI service.
+# Run from the deploy/ folder ON THE SERVER:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Values come from deploy/.env on the server (never committed). See docs/server-setup.md.
+#
+# Only Caddy publishes ports (80 and 443). The backend, database and AI service have NO published
+# ports: they are reachable only from each other, on this private Docker network.
+
+name: safeherai
+
+services:
+  caddy:
+    image: caddy:2.10
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SAFEHERAI_DOMAIN: ${SAFEHERAI_DOMAIN:?Set SAFEHERAI_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: 128m
+
+  backend:
+    build: ../backend
+    image: safeherai-backend:latest
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in deploy/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in deploy/.env}
+      ALERTS_MODE: dry_run
+      INCLUDE_DEMO_DATA: "false"
+      ORS_API_KEY: ${ORS_API_KEY:-}
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in deploy/.env}
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    healthcheck:
+      # The image has no curl or wget, so ask with bash's built-in network support.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"status\":\"UP\"' <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    mem_limit: 768m
+
+  db:
+    # Published for Intel/AMD (x86) only: the server must not be an ARM machine.
+    image: postgis/postgis:17-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in deploy/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 128m
+    mem_limit: 512m
+
+  ai-service:
+    build: ../ai-service
+    image: safeherai-ai-service:latest
+    restart: unless-stopped
+    environment:
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in deploy/.env}
+    mem_limit: 384m
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:
