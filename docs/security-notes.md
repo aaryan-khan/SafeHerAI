@@ -1,6 +1,6 @@
 # Security notes: open dependency alerts
 
-Last reviewed: 28 December 2026 (Milestone 11). Review again at every Expo SDK upgrade, or when GitHub
+Last reviewed: 29 December 2026 (Milestone 11). Review again at every Expo SDK upgrade, or when GitHub
 reports a new alert.
 
 **Never run `npm audit fix --force` in `mobile/`.** For the alerts below, npm suggests *downgrading* to
@@ -14,6 +14,8 @@ react-native-svg 10 and Expo 52, which would break the app.
 | `css-what` < 8.1.0 | Moderate (3) | `react-native-svg` → `css-select` 5 | Yes, but its code never runs | Dismissed: vulnerable code not used |
 | `minimatch` < 11.0.8 | Moderate (2) | Expo CLI, Jest | No (development tools) | Dismissed: tolerable risk |
 | `glob` < 14.0.6 | Moderate (2) | Expo CLI, Jest | No (development tools) | Dismissed: tolerable risk |
+| `node-forge` < 1.6.0 | High, low (2) | Expo CLI (code signing) | No (development tools) | **Fixed**: updated to 1.6.0 |
+| `parse5` < 8.1.1 | High (npm audit only, no GitHub alert yet) | Jest's jsdom test setup | No (test tools) | Accepted: tolerable risk |
 
 ## domutils and css-what
 
@@ -57,6 +59,23 @@ the wrong files, and a cancelled file search continuing to run.
 
 **When to act:** these go away when Expo and Jest release updates. Run `npx expo install --check` at each
 Expo upgrade, and `npm update` for Jest.
+
+## node-forge (fixed)
+
+Reported 29 December 2026. Used only by the Expo command-line tools to sign development updates on your
+Mac. Fixed with `npm update node-forge`, which stays inside the version range Expo asks for (`^1.4.0`).
+All app tests pass and the Android bundle builds with 1.6.0.
+
+## parse5 (accepted)
+
+**What the advisory is about:** crafted HTML text making the parser use too much CPU.
+
+**Why the risk is tolerable:** it comes only from `jsdom` in Jest's test setup (through `jest-expo`). It
+parses only HTML written in our own tests, on your Mac or in CI, and never reaches phones or the backend.
+The fix is in parse5 8, which jsdom 26 doesn't accept yet.
+
+**When to act:** it goes away when `jest-expo` moves to a jsdom release that uses parse5 8. If GitHub
+opens an alert for it, dismiss it as "Risk is tolerable" with a link to this file.
 
 ## How the alerts were dismissed
 
