@@ -6,6 +6,7 @@
 Mobile app (Expo) ──HTTPS+JWT──► Backend (Spring Boot) ──► PostgreSQL + PostGIS
       │                              │
       └──► map tiles (OpenFreeMap)   ├──► OpenRouteService (key on server only)
+                                     ├──► Photon place search (HeiGIT, same key)
                                      ├──► Expo Push → FCM
                                      └──► AI service (FastAPI, internal only)
 ```

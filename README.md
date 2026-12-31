@@ -37,6 +37,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M10 | AI/ML service | ✅ Done (text hints only; synthetic-trained category model; no risk prediction) |
 | M11 | Hardening & release prep | ✅ Done (prepared only: nothing deployed or released; see `docs/release-checklist.md`) |
 | M12 | Put it online | ✅ Done (backend on a server with HTTPS; preview app tested on mobile data; SOS still dry run) |
+| M13 | Place search | 🚧 In progress (backend search done) |
 
 
 ## Prerequisites

@@ -29,6 +29,12 @@ safeherai:
   walks:
     # Tests call WalkService.escalateOverdue() themselves with a chosen time, so the timer is off.
     escalation-enabled: false
+  places:
+    # Tests never call the real service: a fake provider replaces it (see FakePlaceSearchProvider).
+    api-key: ""
+    per-account:
+      capacity: 3
+      period: 1h
   ai:
     # Tests never call the real AI service: FakeTextAnalyzer replaces it, and the background job is off
     # (tests call TextCheckService.checkPending() themselves).

@@ -16,7 +16,7 @@
 ## Data types
 
 "Collected" means it leaves the phone. "Shared" means it goes to another company for its own use. Sending
-data to a service that works **for us** (OpenRouteService, the hosting provider) is not "sharing" in
+data to a service that works **for us** (OpenRouteService and its place search, the hosting provider) is not "sharing" in
 Google's definition. **Check** that this is still how the form defines it.
 
 | Category → type | Collected | Shared | Required or optional | Purposes | Notes |
@@ -28,12 +28,13 @@ Google's definition. **Check** that this is still how the form defines it.
 | Personal info → **Phone number** | Yes | No | Optional | App functionality | **Check:** these are your trusted contacts' numbers, typed in by you. Not your own number. |
 | App activity → **Other user-generated content** | Yes | No | Optional | App functionality | Incident reports (category, place, time, text). |
 | App activity → **Other actions** | Yes | No | Optional | App functionality | **Check:** SOS and Safe Walk records. |
+| App activity → **In-app search history** | Yes | No | Optional | App functionality | Place searches. Passed to HeiGIT's place search by our server and **not stored**, so "processed ephemerally" is **Yes** for this one. |
 
 **Not collected:** financial info, health, messages, photos and videos, audio, files, calendar, contacts
 (the address book is never read), web browsing, app info and performance (no crash reporting or analytics),
 device or other IDs (no advertising ID).
 
-**Is data processed ephemerally?** Answer **No** for all of the above: they're stored on the server.
+**Is data processed ephemerally?** Answer **No** for all of the above except **In-app search history** (Yes): the rest is stored on the server.
 
 ## Things that must be true before you submit
 - The privacy policy is published at a public link, and the link is entered in Play Console.

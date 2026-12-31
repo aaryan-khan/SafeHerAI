@@ -23,7 +23,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, FakeRoutingProvider.Config.class, FakeTextAnalyzer.Config.class})
+@Import({TestcontainersConfiguration.class, FakeRoutingProvider.Config.class, FakeTextAnalyzer.Config.class,
+        FakePlaceSearchProvider.Config.class})
 public abstract class IntegrationTest {
 
     protected static final String PASSWORD = "correct-horse-battery";

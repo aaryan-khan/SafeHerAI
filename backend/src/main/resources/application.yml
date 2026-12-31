@@ -98,6 +98,20 @@ safeherai:
     per-account:
       capacity: 30
       period: 1h
+  places:
+    # Place search uses the same openrouteservice key as routes. Empty = search is switched off.
+    # The key stays on the server: it is never sent to the phone app.
+    api-key: ${ORS_API_KEY:}
+    # HeiGIT's Photon geocoder (Pelias is being retired on 31 March 2027).
+    base-url: https://api.heigit.org/photon/v1
+    connect-timeout: 5s
+    read-timeout: 8s
+    max-results: 5
+    # Per-account limit, to protect the shared free quota (3,000 searches a day for the whole server).
+    # The app searches only after the user pauses typing, so normal use stays well under this.
+    per-account:
+      capacity: 60
+      period: 10m
   # Per-IP limits for the public auth endpoints and map queries.
   rate-limit:
     login:

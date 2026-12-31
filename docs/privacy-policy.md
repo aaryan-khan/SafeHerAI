@@ -27,6 +27,7 @@ guarantees that a place or route is safe.
 | **Precise location** | Only while the app is open, and only if you allow it | To show the map around you, to place a report, to compare walking routes, and during an SOS or Safe Walk. |
 | **SOS records**: start and end time, location (if available), which contacts it was for (name and last 4 digits of the number) and whether an alert was sent | When you start an SOS | So you can see your SOS history, and so a Safe Walk can start an SOS if you don't arrive. |
 | **Safe Walk records**: start time, expected arrival, last location shared, outcome | When you start a Safe Walk | To check whether you arrived, and to start an SOS if you don't. |
+| **Place searches**: what you type in a search box, and the middle of your map | When you search for a place | To find the place and move the map there. **Not stored**: used for that one search only. |
 | **Login sessions** | When you log in | Kept so you stay logged in. A session ends after 14 days without use, or when you log out. |
 
 We **don't** collect: your location in the background, your contacts list, photos, microphone, advertising
@@ -57,8 +58,9 @@ confidence). It doesn't keep a copy of the text.
 | Service | What it receives | Why |
 |---|---|---|
 | **OpenRouteService** (HeiGIT, Germany) | The start and end points of a route you compare, sent by **our server** (not your phone) | To work out walking routes. |
+| **Photon place search** (HeiGIT, Germany) | What you type in a search box and the middle of your map, sent by **our server** (not your phone) | To find places by name. |
 | **OpenFreeMap** | Requests for map images of the area you look at, sent **from your phone**, which shows your internet (IP) address | To draw the map. |
-| **Hosting provider**: [FILL IN when deployed] | Everything above, stored on its servers | To run our server and database. |
+| **DigitalOcean** (hosting; our server is in Bangalore, India) | Everything above, stored on its servers | To run our server and database. |
 
 We don't sell your data, and we don't share it with advertisers.
 
