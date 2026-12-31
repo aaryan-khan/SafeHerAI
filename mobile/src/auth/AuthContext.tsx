@@ -3,6 +3,7 @@ import { ApiError, createApiClient, type User } from '@/api/client';
 import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import type { LatLon, RouteComparison } from '@/api/routes';
+import type { PlaceSearchRequest, PlaceSearchResult } from '@/api/places';
 import type { TextHints } from '@/api/textCheck';
 import type { ModerationChange, ModerationItem } from '@/api/moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
@@ -35,6 +36,7 @@ type AuthContextValue = {
   areaSummary(latitude: number, longitude: number, radius: Radius): Promise<AreaSummary>;
   compareRoutes(start: LatLon, end: LatLon): Promise<RouteComparison>;
   textCheck(text: string): Promise<TextHints>;
+  searchPlaces(request: PlaceSearchRequest): Promise<PlaceSearchResult>;
   reportIncident(report: NewReport): Promise<OwnIncident>;
   myIncidents(): Promise<OwnIncident[]>;
   deleteIncident(id: string): Promise<void>;
@@ -122,6 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       areaSummary: (latitude, longitude, radius) => api.areaSummary(latitude, longitude, radius),
       compareRoutes: (start, end) => api.compareRoutes(start, end),
       textCheck: (text) => api.textCheck(text),
+      searchPlaces: (request) => api.searchPlaces(request),
       reportIncident: (report) => api.reportIncident(report),
       myIncidents: () => api.myIncidents(),
       deleteIncident: (id) => api.deleteIncident(id),

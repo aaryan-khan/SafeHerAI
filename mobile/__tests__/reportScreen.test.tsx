@@ -52,6 +52,27 @@ beforeEach(() => {
   (useLocalSearchParams as jest.Mock).mockReturnValue({ lat: '19.05', lon: '72.85' });
 });
 
+describe('ReportScreen: place search', () => {
+  it('moves the pin to a searched place and says to fine-tune it', async () => {
+    const searchPlaces = jest.fn().mockResolvedValue({
+      places: [{ name: 'Lajpat Nagar Market', detail: 'New Delhi, Delhi', latitude: 28.5677, longitude: 77.2433, kind: 'marketplace' }],
+      attribution: 'Search by HeiGIT (Photon)',
+    });
+    (useAuth as jest.Mock).mockReturnValue({ reportIncident: jest.fn(), textCheck: jest.fn().mockResolvedValue(NO_HINTS), searchPlaces });
+    await render(<ReportScreen />);
+
+    await fireEvent.changeText(screen.getByTestId('place-search-input'), 'lajpat nagar');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+    });
+    expect(searchPlaces).toHaveBeenCalledWith({ query: 'lajpat nagar', near: { latitude: 19.1, longitude: 72.9 } });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Lajpat Nagar Market, New Delhi, Delhi' }));
+    expect(fake.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [77.2433, 28.5677], zoom: 17 }));
+    expect(screen.getByText('Pin moved to Lajpat Nagar Market. Move the map so the pin is exactly on the spot.')).toBeOnTheScreen();
+  });
+});
+
 describe('ReportScreen', () => {
   it('reminds the user that a report is not an emergency call', async () => {
     withServer(jest.fn());

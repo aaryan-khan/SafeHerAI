@@ -21,6 +21,8 @@ import { areaFromBounds, isAreaTooLarge, type Incident } from '@/api/incidents';
 import { useAuth } from '@/auth/AuthContext';
 import { AreaSummaryPanel, type SummaryState } from '@/map/AreaSummaryPanel';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
+import { PlaceSearch } from '@/map/PlaceSearch';
+import type { Place } from '@/api/places';
 import { SosHoldButton } from '@/sos/SosHoldButton';
 import {
   DEFAULT_CENTER,
@@ -160,6 +162,18 @@ export default function MapScreen() {
       focusedBefore.current = true;
     }, [reloadVisibleArea]),
   );
+
+  // ---------- Place search ----------
+
+  async function mapMiddle() {
+    const center = await mapRef.current?.getCenter().catch(() => null);
+    return center ? { latitude: center[1], longitude: center[0] } : null;
+  }
+
+  /** Moves the map to a searched place. The reports there load as usual when the map stops. */
+  function goToPlace(place: Place) {
+    cameraRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 15, duration: 900 });
+  }
 
   /** Opens the report form at the spot in the middle of the map. */
   async function onReport() {
@@ -338,6 +352,8 @@ export default function MapScreen() {
             <Icon name={showLegend ? 'close' : 'info'} size={20} color={theme.colors.textMuted} />
           </Pressable>
         </View>
+
+        <PlaceSearch getNear={mapMiddle} onPick={goToPlace} />
 
         <StatusLine load={load} count={incidents.length} onRetry={reloadVisibleArea} />
 

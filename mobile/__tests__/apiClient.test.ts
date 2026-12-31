@@ -271,6 +271,20 @@ describe('api client', () => {
     expect(body(call.init)).toEqual({ text: 'he followed me' });
   });
 
+  it('searchPlaces posts the text and map point to the place search endpoint', async () => {
+    const answer = { places: [{ name: 'Andheri Station (W)', detail: 'Mumbai', latitude: 19.12, longitude: 72.85, kind: 'bus_stop' }], attribution: 'Search by HeiGIT' };
+    const server = fakeServer((path) => (path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 200, body: answer }));
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'pw' });
+    await expect(api.searchPlaces({ query: 'andheri station', near: { latitude: 19.07, longitude: 72.87 } })).resolves.toEqual(answer);
+    const call = server.calls.at(-1)!;
+    expect(call.path).toBe('/api/v1/places/search');
+    expect(call.init.method).toBe('POST');
+    // The text goes in the body, never in the address.
+    expect(call.path).not.toContain('andheri');
+    expect(body(call.init)).toEqual({ query: 'andheri station', near: { latitude: 19.07, longitude: 72.87 } });
+  });
+
   it('deleteAccount sends the password and forgets the tokens on this phone', async () => {
     const store = memoryStore();
     const server = fakeServer((path) => (path === '/api/v1/auth/login' ? { status: 200, body: tokens(1) } : { status: 204 }));

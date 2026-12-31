@@ -16,6 +16,8 @@ import { personalInfoSentence } from '@/api/textCheck';
 import { useAuth } from '@/auth/AuthContext';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
 import { DEFAULT_CENTER, MAP_STYLE_URL } from '@/map/mapData';
+import { PlaceSearch } from '@/map/PlaceSearch';
+import type { Place } from '@/api/places';
 import { useTextHints } from '@/report/useTextHints';
 import { BackButton, Banner, Button, Icon, Screen, Text, TextField, theme } from '@/ui';
 
@@ -79,6 +81,18 @@ export default function ReportScreen() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function mapMiddle() {
+    const center = await mapRef.current?.getCenter().catch(() => null);
+    return center ? { latitude: center[1], longitude: center[0] } : null;
+  }
+
+  /** Moves the pin to a searched place. The user then fine-tunes it by moving the map. */
+  function goToPlace(place: Place) {
+    cameraRef.current?.flyTo({ center: [place.longitude, place.latitude], zoom: 17, duration: 700 });
+    setLocationBlocked(false);
+    setLocationNote(`Pin moved to ${place.name}. Move the map so the pin is exactly on the spot.`);
+  }
 
   /** Moves the pin to where the phone is now. Asks for permission the first time. */
   async function goToMyLocation() {
@@ -198,6 +212,7 @@ export default function ReportScreen() {
       {/* ---------- Where ---------- */}
       <Animated.View entering={FadeInDown.duration(theme.motion.slow)} style={styles.section}>
         <Text variant="subheading">Where</Text>
+        <PlaceSearch getNear={mapMiddle} onPick={goToPlace} placeholder="Search for the place" />
         <View
           style={styles.mapBox}
           onTouchStart={() => setPageScrolls(false)}

@@ -1,6 +1,7 @@
 import { areaSummaryPath, type AreaSummary, type Radius } from './areas';
 import { incidentsPath, type IncidentPage, type MapArea, type NewReport, type OwnIncident } from './incidents';
 import type { LatLon, RouteComparison } from './routes';
+import type { PlaceSearchRequest, PlaceSearchResult } from './places';
 import type { TextHints } from './textCheck';
 import type { ModerationChange, ModerationItem } from './moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
@@ -219,6 +220,11 @@ export function createApiClient({
         body: { start, end },
         timeoutMs: 30_000,
       });
+    },
+
+    /** Places in India matching the text, nearest to `near` first. Nothing is stored. */
+    searchPlaces(request: PlaceSearchRequest): Promise<PlaceSearchResult> {
+      return authed<PlaceSearchResult>('/api/v1/places/search', { method: 'POST', body: request, timeoutMs: 12_000 });
     },
 
     reportIncident(report: NewReport): Promise<OwnIncident> {

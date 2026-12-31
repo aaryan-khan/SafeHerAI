@@ -192,6 +192,27 @@ describe('MapScreen: reports', () => {
   });
 });
 
+describe('MapScreen: place search', () => {
+  it('searches near the middle of the map and flies to the chosen place', async () => {
+    const searchPlaces = jest.fn().mockResolvedValue({
+      places: [{ name: 'Andheri Station (W)', detail: 'Mumbai, Maharashtra', latitude: 19.1197, longitude: 72.8461, kind: 'bus_stop' }],
+      attribution: 'Search by HeiGIT (Photon)',
+    });
+    (useAuth as jest.Mock).mockReturnValue({ incidentsInArea: jest.fn().mockResolvedValue(NO_REPORTS), areaSummary: jest.fn(), searchPlaces });
+    await render(<MapScreen />);
+    await mapLoaded();
+
+    await fireEvent.changeText(screen.getByTestId('place-search-input'), 'andheri station');
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+    });
+    expect(searchPlaces).toHaveBeenCalledWith({ query: 'andheri station', near: { latitude: 19.05, longitude: 72.85 } });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Andheri Station (W), Mumbai, Maharashtra' }));
+    expect(fake.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [72.8461, 19.1197], zoom: 15 }));
+  });
+});
+
 describe('MapScreen: reporting', () => {
   it('opens the report form at the middle of the map', async () => {
     withServer(jest.fn().mockResolvedValue({ items: [], truncated: false }));
