@@ -21,7 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Compares walking routes by the reports near each one. Facts only: no route is picked or highlighted.
+ * Compares routes (walking, driving or cycling) by the reports near each one. Facts only: no route is picked or highlighted.
  * The start and end points are used for this one request and never stored or logged.
  */
 @Service
@@ -57,22 +57,29 @@ public class RouteComparisonService {
         RoutingProvider.LonLat start = new RoutingProvider.LonLat(request.start().longitude(), request.start().latitude());
         RoutingProvider.LonLat end = new RoutingProvider.LonLat(request.end().longitude(), request.end().latitude());
 
+        TravelMode mode = request.modeOrWalk();
+        if (!mode.hasRoutes()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "No routes for this mode",
+                    "SafeHerAI can't plan bus, metro or train routes. Start a Safe Journey with a timer instead.");
+        }
+
         double straight = metresBetween(start, end);
         if (straight < MIN_DISTANCE_METERS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Too close",
                     "The start and destination are too close together to compare routes.");
         }
-        if (straight > props.maxDistanceMeters()) {
+        int maxDistance = props.maxDistanceFor(mode);
+        if (straight > maxDistance) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Too far",
-                    "Pick a destination within %d km to compare walking routes."
-                            .formatted(props.maxDistanceMeters() / 1000));
+                    "Pick a destination within %d km to compare %s routes.".formatted(maxDistance / 1000, mode.word()));
         }
         takeAllowance(userId);
 
-        List<RoutingProvider.Route> found = new ArrayList<>(provider.walkingRoutes(start, end, MAX_ROUTES));
+        int wanted = straight <= props.alternativesMaxDistanceMeters() ? MAX_ROUTES : 1;
+        List<RoutingProvider.Route> found = new ArrayList<>(provider.routes(mode, start, end, wanted));
         if (found.isEmpty()) {
-            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "No walking route",
-                    "No walking route was found. Move the pins closer to a road or path and try again.");
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "No %s route".formatted(mode.word()),
+                    "No %s route was found. Move the pins closer to a road or path and try again.".formatted(mode.word()));
         }
         // Ordered by distance only, so the order never suggests one route is "better" in any other way.
         found.sort(Comparator.comparingDouble(RoutingProvider.Route::distanceMeters));
@@ -88,7 +95,7 @@ public class RouteComparisonService {
             options.add(new RouteComparison.RouteOption(i + 1, Math.round(route.distanceMeters()),
                     Math.round(route.durationSeconds()), toPairs(route.line()), counted));
         }
-        return new RouteComparison(options, props.corridorMeters(), WINDOW_DAYS, from, now, anyDemo,
+        return new RouteComparison(mode, options, props.corridorMeters(), WINDOW_DAYS, from, now, anyDemo,
                 provider.attribution());
     }
 

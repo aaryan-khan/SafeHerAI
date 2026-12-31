@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Compare walking routes between two points. Logged-in users only (SecurityConfig denies by default).
+ * Compare walking, driving or cycling routes between two points. Logged-in users only (SecurityConfig denies by default).
  * POST, not GET, so the start and end points don't end up in web server or proxy access logs.
  */
 @RestController

@@ -45,6 +45,15 @@ public class SosService {
 
     @Transactional
     public Started start(UUID user, StartSosRequest request) {
+        return start(user, request, null);
+    }
+
+    /**
+     * Starts an SOS. extraNote is added to the message, e.g. why an overdue Safe Journey started it.
+     * It is only used for the message, not stored.
+     */
+    @Transactional
+    public Started start(UUID user, StartSosRequest request, String extraNote) {
         sos.lockUser(user);
         Optional<SosRepository.EventRow> existing = sos.findByClientRequest(user, request.clientRequestId())
                 .or(() -> sos.findActive(user));
@@ -58,7 +67,7 @@ public class SosService {
 
         // Note for when a real provider exists: send after the transaction commits (and retry),
         // so a slow provider never delays or undoes recording the SOS itself.
-        String text = messageText(sos.displayName(user), event);
+        String text = messageText(sos.displayName(user), event, extraNote);
         for (ContactResponse contact : contacts.findByOwner(user)) {
             AlertStatus status = sender.send(new AlertMessage(contact.name(), contact.phone(), text));
             sos.insertAlert(id, contact.name(), PhoneNumbers.last4(contact.phone()), status);
@@ -90,12 +99,17 @@ public class SosService {
 
     /** The text a contact would receive. Short, plain, with a map link when the location is known. */
     static String messageText(String displayName, SosRepository.EventRow event) {
+        return messageText(displayName, event, null);
+    }
+
+    static String messageText(String displayName, SosRepository.EventRow event, String extraNote) {
         String when = TIME.format(event.startedAt().atZone(INDIA));
         String where = event.latitude() == null
                 ? "Location not available."
                 : String.format(Locale.ROOT, "Location: https://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=17/%.5f/%.5f",
                         event.latitude(), event.longitude(), event.latitude(), event.longitude());
         return "SafeHerAI SOS: " + displayName + " asked for help at " + when + " (IST). " + where
+                + (extraNote == null ? "" : " " + extraNote)
                 + " Please call them. In an emergency, call 112.";
     }
 }

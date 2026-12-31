@@ -72,7 +72,7 @@ class OrsRoutingProviderTest {
                          "metadata":{"attribution":"openrouteservice.org | OpenStreetMap contributors","service":"routing"}}
                         """, MediaType.parseMediaType("application/geo+json")));
 
-        List<RoutingProvider.Route> routes = provider.walkingRoutes(START, END, 3);
+        List<RoutingProvider.Route> routes = provider.routes(TravelMode.WALK, START, END, 3);
 
         assertThat(routes).hasSize(2);
         assertThat(routes.get(0).distanceMeters()).isEqualTo(1010.2);
@@ -83,6 +83,65 @@ class OrsRoutingProviderTest {
         server.verify();
     }
 
+    private static final String ONE_ROUTE = """
+            {"type":"FeatureCollection","features":[
+              {"type":"Feature","properties":{"summary":{"distance":5200.0,"duration":610.0}},
+               "geometry":{"type":"LineString","coordinates":[[72.84,19.02],[72.845,19.028]]}}]}
+            """;
+
+    @Test
+    void asksForDrivingAndCyclingRoutesWithTheRightProfile() {
+        server.expect(requestTo("https://ors.example/v2/directions/driving-car/geojson"))
+                .andExpect(jsonPath("$.alternative_routes.target_count").value(3))
+                .andRespond(withSuccess(ONE_ROUTE, MediaType.APPLICATION_JSON));
+        assertThat(provider.routes(TravelMode.CAR, START, END, 3).get(0).durationSeconds()).isEqualTo(610.0);
+        server.verify();
+
+        server.reset();
+        server.expect(requestTo("https://ors.example/v2/directions/cycling-regular/geojson"))
+                .andRespond(withSuccess(ONE_ROUTE, MediaType.APPLICATION_JSON));
+        assertThat(provider.routes(TravelMode.CYCLE, START, END, 3)).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void asksForNoAlternativesWhenOneRouteIsWanted() {
+        server.expect(requestTo("https://ors.example/v2/directions/driving-car/geojson"))
+                .andExpect(jsonPath("$.alternative_routes").doesNotExist())
+                .andExpect(jsonPath("$.instructions").value(false))
+                .andRespond(withSuccess(ONE_ROUTE, MediaType.APPLICATION_JSON));
+        assertThat(provider.routes(TravelMode.CAR, START, END, 1)).hasSize(1);
+        server.verify();
+    }
+
+    @Test
+    void neverCallsTheServiceForBusMetroOrTrain() {
+        assertThatThrownBy(() -> provider.routes(TravelMode.TRANSIT, START, END, 3))
+                .isInstanceOf(IllegalArgumentException.class);
+        server.verify(); // no request was made
+    }
+
+    @Test
+    void errorMessagesNameTheWayOfTravelling() {
+        server.expect(requestTo("https://ors.example/v2/directions/driving-car/geojson"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":{\"code\":2009,\"message\":\"Route could not be found\"}}"));
+        assertThatThrownBy(() -> provider.routes(TravelMode.CAR, START, END, 3))
+                .isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.getTitle()).isEqualTo("No driving route"));
+    }
+
+    @Test
+    void aTripTooLongForTheServiceBecomesAFriendlyMessage() {
+        server.expect(requestTo("https://ors.example/v2/directions/driving-car/geojson"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":{\"code\":2004,\"message\":\"Request parameters exceed the server configuration limits. 72.84 19.02\"}}"));
+        assertThatThrownBy(() -> provider.routes(TravelMode.CAR, START, END, 3))
+                .isInstanceOfSatisfying(ApiException.class, e -> {
+                    assertThat(e.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(e.getMessage()).contains("too long").doesNotContain("72.84");
+                });
+    }
+
     @Test
     void noRoadNearAPointBecomesAFriendlyMessage() {
         server.expect(requestTo("https://ors.example/v2/directions/foot-walking/geojson"))
@@ -91,7 +150,7 @@ class OrsRoutingProviderTest {
                          "info":{"engine":{"version":"9.0.0"}}}
                         """));
 
-        assertThatThrownBy(() -> provider.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> provider.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
                     assertThat(e.getTitle()).isEqualTo("No walking route");
@@ -105,7 +164,7 @@ class OrsRoutingProviderTest {
         server.expect(requestTo("https://ors.example/v2/directions/foot-walking/geojson"))
                 .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
-        assertThatThrownBy(() -> provider.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> provider.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getTitle()).isEqualTo("Route service busy");
@@ -118,7 +177,7 @@ class OrsRoutingProviderTest {
                 .andRespond(withStatus(HttpStatus.FORBIDDEN).contentType(MediaType.APPLICATION_JSON)
                         .body("{\"error\":\"Access to this API has been disallowed\"}"));
 
-        assertThatThrownBy(() -> provider.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> provider.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getTitle()).isEqualTo("Route service unavailable");
@@ -131,7 +190,7 @@ class OrsRoutingProviderTest {
         server.expect(requestTo("https://ors.example/v2/directions/foot-walking/geojson"))
                 .andRespond(withException(new SocketTimeoutException("read timed out")));
 
-        assertThatThrownBy(() -> provider.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> provider.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getTitle()).isEqualTo("Route service unavailable"));
     }
@@ -141,7 +200,7 @@ class OrsRoutingProviderTest {
         server.expect(requestTo("https://ors.example/v2/directions/foot-walking/geojson"))
                 .andRespond(withSuccess("this is not json", MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> provider.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> provider.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class,
                         e -> assertThat(e.getTitle()).isEqualTo("Route service unavailable"));
     }
@@ -152,7 +211,7 @@ class OrsRoutingProviderTest {
         MockRestServiceServer noCalls = MockRestServiceServer.bindTo(builder).build();
         OrsRoutingProvider unconfigured = new OrsRoutingProvider(settings(""), builder.build());
 
-        assertThatThrownBy(() -> unconfigured.walkingRoutes(START, END, 3))
+        assertThatThrownBy(() -> unconfigured.routes(TravelMode.WALK, START, END, 3))
                 .isInstanceOfSatisfying(ApiException.class, e -> {
                     assertThat(e.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getTitle()).isEqualTo("Routes not set up");

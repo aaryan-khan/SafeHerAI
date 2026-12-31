@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.safeherai.backend.route.TravelMode;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -66,6 +67,57 @@ class RouteComparisonTest extends IntegrationTest {
         compare(body(startLat, lon, startLat + 0.1, lon)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Too far"))
                 .andExpect(jsonPath("$.detail").value("Pick a destination within 10 km to compare walking routes."));
+    }
+
+    // ---------- Ways of travelling (Safe Journey) ----------
+
+    private String bodyWithMode(double endLatitude, String mode) {
+        return "{\"start\":{\"latitude\":%s,\"longitude\":%s},\"end\":{\"latitude\":%s,\"longitude\":%s},\"mode\":\"%s\"}"
+                .formatted(startLat, lon, endLatitude, lon, mode);
+    }
+
+    @Test
+    void walkingIsTheDefaultForOlderAppVersions() throws Exception {
+        compare().andExpect(status().isOk()).andExpect(jsonPath("$.mode").value("WALK"));
+        assertThat(FakeRoutingProvider.lastMode).isEqualTo(TravelMode.WALK);
+    }
+
+    @Test
+    void drivingAndCyclingUseTheirOwnRoutesAndLongerLimits() throws Exception {
+        // About 11 km: too far to walk, fine by car or cycle.
+        String car = compare(bodyWithMode(startLat + 0.1, "CAR")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("CAR"))
+                .andExpect(jsonPath("$.routes.length()").value(3))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(FakeRoutingProvider.lastMode).isEqualTo(TravelMode.CAR);
+        String cycle = compare(bodyWithMode(startLat + 0.1, "CYCLE")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mode").value("CYCLE"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(FakeRoutingProvider.lastMode).isEqualTo(TravelMode.CYCLE);
+        // Same route, different estimated time for each mode.
+        assertThat(Double.parseDouble(json(car, "$.routes[0].durationSeconds")))
+                .isLessThan(Double.parseDouble(json(cycle, "$.routes[0].durationSeconds")));
+
+        // About 33 km: too far to cycle; about 89 km: too far to drive.
+        compare(bodyWithMode(startLat + 0.3, "CYCLE")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Pick a destination within 30 km to compare cycling routes."));
+        compare(bodyWithMode(startLat + 0.8, "CAR")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Pick a destination within 80 km to compare driving routes."));
+    }
+
+    @Test
+    void longTripsGetOneRouteBecauseAlternativesArentOffered() throws Exception {
+        // About 55 km by car.
+        compare(bodyWithMode(startLat + 0.5, "CAR")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.routes.length()").value(1));
+        assertThat(FakeRoutingProvider.lastMaxRoutes).isEqualTo(1);
+    }
+
+    @Test
+    void busMetroAndTrainHaveNoRoutes() throws Exception {
+        compare(bodyWithMode(endLat, "TRANSIT")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("SafeHerAI can't plan bus, metro or train routes. Start a Safe Journey with a timer instead."));
+        compare(bodyWithMode(endLat, "PLANE")).andExpect(status().isBadRequest());
     }
 
     // ---------- Routes ----------

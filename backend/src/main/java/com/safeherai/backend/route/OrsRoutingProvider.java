@@ -19,7 +19,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Walking routes from OpenRouteService (https://openrouteservice.org), which uses OpenStreetMap data.
+ * Walking, driving and cycling routes from OpenRouteService (https://openrouteservice.org), which uses OpenStreetMap data.
  *
  * Privacy: ORS receives the start and end points of each request (that is how routing works).
  * We never log or store them here. The API key stays on the server and is never sent to the app.
@@ -33,6 +33,8 @@ public class OrsRoutingProvider implements RoutingProvider {
     private static final int ORS_NO_ROUTABLE_POINT = 2010;
     /** ORS's own error code for "no route found between the points". */
     private static final int ORS_ROUTE_NOT_FOUND = 2009;
+    /** The trip is longer than openrouteservice allows (for example alternatives over 100 km). */
+    private static final int ORS_LIMITS_EXCEEDED = 2004;
 
     private final RoutingProperties.Ors settings;
     private final RestClient http;
@@ -89,19 +91,25 @@ public class OrsRoutingProvider implements RoutingProvider {
     }
 
     @Override
-    public List<Route> walkingRoutes(LonLat start, LonLat end, int maxRoutes) {
+    public List<Route> routes(TravelMode mode, LonLat start, LonLat end, int maxRoutes) {
+        if (!mode.hasRoutes()) {
+            throw new IllegalArgumentException("No routes for " + mode);
+        }
         if (!settings.configured()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Routes not set up",
                     "Route comparison isn't set up on this server yet.");
         }
-        Map<String, Object> body = Map.of(
-                "coordinates", List.of(List.of(start.lon(), start.lat()), List.of(end.lon(), end.lat())),
-                "alternative_routes", Map.of("target_count", maxRoutes, "share_factor", 0.6, "weight_factor", 1.4),
-                "instructions", false);
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("coordinates", List.of(List.of(start.lon(), start.lat()), List.of(end.lon(), end.lat())));
+        if (maxRoutes > 1) {
+            // openrouteservice only offers alternatives for shorter trips; the service asks for 1 route otherwise.
+            body.put("alternative_routes", Map.of("target_count", maxRoutes, "share_factor", 0.6, "weight_factor", 1.4));
+        }
+        body.put("instructions", false);
         OrsResponse response;
         try {
             response = http.post()
-                    .uri("/v2/directions/foot-walking/geojson")
+                    .uri("/v2/directions/{profile}/geojson", mode.orsProfile())
                     .header("Authorization", settings.apiKey())
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.parseMediaType("application/geo+json"), MediaType.APPLICATION_JSON)
@@ -109,7 +117,7 @@ public class OrsRoutingProvider implements RoutingProvider {
                     .retrieve()
                     .body(OrsResponse.class);
         } catch (RestClientResponseException e) {
-            throw translate(e);
+            throw translate(e, mode);
         } catch (ResourceAccessException e) {
             // Timeout or no connection. Log the kind of problem only, never coordinates or the key.
             log.warn("OpenRouteService unreachable: {}", e.getClass().getSimpleName());
@@ -147,7 +155,7 @@ public class OrsRoutingProvider implements RoutingProvider {
         return routes;
     }
 
-    private ApiException translate(RestClientResponseException e) {
+    private ApiException translate(RestClientResponseException e, TravelMode mode) {
         int status = e.getStatusCode().value();
         Integer code = null;
         try {
@@ -157,8 +165,12 @@ public class OrsRoutingProvider implements RoutingProvider {
             // Body wasn't the usual ORS error JSON; the status code is enough.
         }
         if (code != null && (code == ORS_NO_ROUTABLE_POINT || code == ORS_ROUTE_NOT_FOUND)) {
-            return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "No walking route",
-                    "No walking route was found. Move the pins closer to a road or path and try again.");
+            return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "No %s route".formatted(mode.word()),
+                    "No %s route was found. Move the pins closer to a road or path and try again.".formatted(mode.word()));
+        }
+        if (code != null && code == ORS_LIMITS_EXCEEDED) {
+            return new ApiException(HttpStatus.BAD_REQUEST, "Too far",
+                    "That trip is too long for the route service. Pick a closer destination.");
         }
         if (status == 429) {
             log.warn("OpenRouteService quota or rate limit reached (HTTP 429)");

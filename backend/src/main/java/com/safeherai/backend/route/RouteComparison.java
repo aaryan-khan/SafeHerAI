@@ -7,10 +7,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Up to 3 walking routes, side by side, ordered by distance (shortest first).
+ * Up to 3 routes, side by side, ordered by distance (shortest first), for one way of travelling.
  * Deliberately facts only: there is no "recommended", "best", "safe" or score field.
+ * Durations are openrouteservice's estimates without live traffic.
  */
 public record RouteComparison(
+        TravelMode mode,
         List<RouteOption> routes,
         int corridorMeters,
         int windowDays,

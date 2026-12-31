@@ -66,6 +66,11 @@ safeherai:
     max-total-minutes: 360
     # How often the server looks for overdue walks.
     check-every: 30s
+    # Position updates per account. The app sends about one a minute (more often when moving fast,
+    # but never more than one every 15 seconds), so this only stops runaway clients.
+    location-updates:
+      capacity: 10
+      period: 2m
     escalation-enabled: true
   ai:
     # The internal AI service (ai-service/, start it with: bash ai-service/run.sh).
@@ -90,8 +95,13 @@ safeherai:
       base-url: https://api.heigit.org/openrouteservice
       connect-timeout: 5s
       read-timeout: 15s
-    # Walking routes only, so start and destination must be close-ish.
+    # Longest straight-line trip for each way of travelling (Safe Journey, Milestone 14).
     max-distance-meters: 10000
+    max-cycle-distance-meters: 30000
+    max-car-distance-meters: 80000
+    # openrouteservice offers alternative routes only for shorter trips (up to 100 km of route),
+    # so longer trips get one route.
+    alternatives-max-distance-meters: 40000
     # Reports within this many metres of a route line count for that route.
     corridor-meters: 50
     # Per-account limit, to protect the free routing quota (2,000 routes a day).
