@@ -26,7 +26,8 @@
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -48,11 +49,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "SafeHerAI uses your location only while the app is open: to show the map around you, to place a report, and to share your position during an SOS or a Safe Walk. It is never tracked in the background.",
+          "locationWhenInUsePermission": "SafeHerAI uses your location while the app is open: to show the map around you, to place a report, and to share your position during an SOS. During a Safe Journey you start, it keeps updating with the screen off, with a notification showing until the journey ends. It never asks to track you all the time.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "isAndroidBackgroundLocationEnabled": false,
-          "isAndroidForegroundServiceEnabled": false
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [

@@ -30,15 +30,25 @@ describe('Android permissions', () => {
   const permissions: string[] = app.android.permissions;
   const blocked: string[] = app.android.blockedPermissions;
 
-  it('asks only for location while the app is open', () => {
+  it('asks only for "while using the app" location, never "all the time"', () => {
     expect(permissions).toEqual([
       'android.permission.ACCESS_COARSE_LOCATION',
       'android.permission.ACCESS_FINE_LOCATION',
     ]);
     const location = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-location')[1];
     expect(location.isAndroidBackgroundLocationEnabled).toBe(false);
-    expect(location.isAndroidForegroundServiceEnabled).toBe(false);
     expect(location.locationAlwaysPermission).toBe(false);
+    expect(location.locationAlwaysAndWhenInUsePermission).toBe(false);
+  });
+
+  it('allows a visible foreground service for Safe Journey, and removes background location even if a library adds it', () => {
+    // The foreground service runs only during a journey the user starts, with a notification showing.
+    // It needs FOREGROUND_SERVICE_LOCATION, which this switch adds; it does NOT need ACCESS_BACKGROUND_LOCATION.
+    const location = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-location')[1];
+    expect(location.isAndroidForegroundServiceEnabled).toBe(true);
+    expect(blocked).toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+    expect(location.locationWhenInUsePermission).toMatch(/notification/);
+    expect(location.locationWhenInUsePermission).not.toMatch(/never tracked in the background/);
   });
 
   it('removes storage and draw-over-other-apps permissions that Expo adds by default', () => {
@@ -54,6 +64,41 @@ describe('Android permissions', () => {
   it('never asks for contacts, SMS, camera, microphone or background location', () => {
     const forbidden = /CONTACTS|SMS|CAMERA|RECORD_AUDIO|BACKGROUND_LOCATION/;
     expect(permissions.filter((p) => forbidden.test(p))).toEqual([]);
+  });
+});
+
+describe('development and release apps', () => {
+  const variant: (input: { config: typeof app }) => typeof app = require('../app.config.js');
+  const ORIGINAL = process.env.APP_VARIANT;
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.APP_VARIANT;
+    else process.env.APP_VARIANT = ORIGINAL;
+  });
+
+  it('builds the real app from app.json unchanged', () => {
+    delete process.env.APP_VARIANT;
+    const config = variant({ config: app });
+    expect(config).toEqual(app);
+    expect(config.android.package).toBe('com.aaryankhan.safeherai');
+    expect(config.name).toBe('SafeHerAI');
+  });
+
+  it('gives the development build its own name, package and link scheme, so both can be installed', () => {
+    process.env.APP_VARIANT = 'development';
+    const config = variant({ config: app });
+    expect(config.name).toBe('SafeHerAI Dev');
+    expect(config.android.package).toBe('com.aaryankhan.safeherai.dev');
+    expect(config.scheme).toBe('safeherai-dev');
+    // Same permissions and plugins as the real app.
+    expect(config.android.permissions).toEqual(app.android.permissions);
+    expect(config.android.blockedPermissions).toEqual(app.android.blockedPermissions);
+    expect(config.plugins).toEqual(app.plugins);
+  });
+
+  it('sets APP_VARIANT for the development profile only', () => {
+    expect(eas.build.development.env.APP_VARIANT).toBe('development');
+    expect(eas.build.preview.env?.APP_VARIANT).toBeUndefined();
+    expect(eas.build.production.env?.APP_VARIANT).toBeUndefined();
   });
 });
 
