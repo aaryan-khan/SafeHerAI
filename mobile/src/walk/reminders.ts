@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 import type { Walk } from '@/api/walks';
 
 /**
- * Safe Walk reminders, scheduled ON THE PHONE (decision 3A: no Firebase, no outside service).
+ * Safe Journey reminders, scheduled ON THE PHONE (decision 3A: no Firebase, no outside service).
  * They are only reminders: Android may deliver them a little late to save battery, and they don't
  * arrive if the phone is off. The server's overdue check is what starts the SOS.
  */
@@ -33,7 +33,7 @@ export async function ensureNotificationPermission(): Promise<NotificationAccess
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-        name: 'Safe Walk reminders',
+        name: 'Safe Journey reminders',
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 400, 200, 400],
       });
@@ -59,19 +59,19 @@ export function remindersFor(walk: Pick<Walk, 'expectedArrivalAt' | 'graceEndsAt
     {
       key: 'soon',
       at: arrival - 5 * 60_000,
-      title: 'Safe Walk: 5 minutes left',
+      title: 'Safe Journey: 5 minutes left',
       body: "Nearly there? Check in when you arrive, or add more time.",
     },
     {
       key: 'due',
       at: arrival,
-      title: 'Safe Walk: have you arrived?',
+      title: 'Safe Journey: have you arrived?',
       body: `Open SafeHerAI and tap "I've arrived". If you don't, ${sosWhat}`,
     },
     {
       key: 'last',
       at: graceEnds - 2 * 60_000,
-      title: 'Safe Walk: are you OK?',
+      title: 'Safe Journey: are you OK?',
       body: `In 2 minutes ${sosWhat} Check in now if you're safe.`,
     },
   ];

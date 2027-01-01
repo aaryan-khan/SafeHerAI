@@ -5,7 +5,7 @@ import type { PlaceSearchRequest, PlaceSearchResult } from './places';
 import type { TextHints } from './textCheck';
 import type { ModerationChange, ModerationItem } from './moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from './safety';
-import type { StartWalk, Walk } from './walks';
+import type { StartWalk, TravelMode, Walk } from './walks';
 /**
  * Talks to the SafeHerAI backend.
  *
@@ -214,10 +214,10 @@ export function createApiClient({
      * Up to 3 walking routes with the reports near each. The server asks an outside routing
      * service, which can be slow, so this call may take up to 30 seconds.
      */
-    compareRoutes(start: LatLon, end: LatLon): Promise<RouteComparison> {
+    compareRoutes(start: LatLon, end: LatLon, mode?: TravelMode): Promise<RouteComparison> {
       return authed<RouteComparison>('/api/v1/routes/compare', {
         method: 'POST',
-        body: { start, end },
+        body: mode ? { start, end, mode } : { start, end },
         timeoutMs: 30_000,
       });
     },

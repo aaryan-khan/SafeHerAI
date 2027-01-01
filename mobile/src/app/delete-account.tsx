@@ -7,7 +7,7 @@ import { BackButton, Banner, Button, Card, Icon, Screen, Text, TextField, theme,
 const DELETED: { icon: IconName; text: string }[] = [
   { icon: 'person_off', text: 'Your account, name and email' },
   { icon: 'group', text: 'Your trusted contacts' },
-  { icon: 'history', text: 'Your SOS history and Safe Walks' },
+  { icon: 'history', text: 'Your SOS history and Safe Journeys' },
   { icon: 'devices', text: 'Your login on every phone' },
 ];
 

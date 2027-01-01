@@ -2,6 +2,7 @@ import { ApiError, describeApiError } from './client';
 import type { IncidentCategory } from './incidents';
 import type { DataLevel } from './areas';
 import { CATEGORY, CATEGORY_ORDER } from '@/map/categories';
+import type { TravelMode } from './walks';
 
 /**
  * Types and helpers for comparing walking routes (POST /api/v1/routes/compare).
@@ -29,6 +30,8 @@ export type RouteOption = {
 };
 
 export type RouteComparison = {
+  /** Older servers don't send it (walking only then). */
+  mode?: TravelMode;
   routes: RouteOption[];
   corridorMeters: number;
   windowDays: number;
@@ -41,6 +44,9 @@ export type RouteComparison = {
 /** Same limits as the server, checked first so the user gets an answer without waiting. */
 export const MIN_ROUTE_METERS = 50;
 export const MAX_ROUTE_METERS = 10_000;
+/** Longest straight-line trip for each way of travelling, as on the server. */
+export const MAX_ROUTE_METERS_BY_MODE: Record<Exclude<TravelMode, 'TRANSIT'>, number> = { WALK: 10_000, CYCLE: 30_000, CAR: 80_000 };
+const MODE_WORD: Record<Exclude<TravelMode, 'TRANSIT'>, string> = { WALK: 'walking', CYCLE: 'cycling', CAR: 'driving' };
 
 /**
  * One colour per route, so they can be told apart on the map.
@@ -64,13 +70,14 @@ export function metresBetween(a: LatLon, b: LatLon): number {
 }
 
 /** null if the two points are fine to compare, otherwise a message for the user. */
-export function checkPoints(start: LatLon, end: LatLon): string | null {
+export function checkPoints(start: LatLon, end: LatLon, mode: Exclude<TravelMode, 'TRANSIT'> = 'WALK'): string | null {
   const metres = metresBetween(start, end);
   if (metres < MIN_ROUTE_METERS) {
     return 'The start and destination are too close together. Move the map to pick a destination further away.';
   }
-  if (metres > MAX_ROUTE_METERS) {
-    return `Pick a destination within ${MAX_ROUTE_METERS / 1000} km to compare walking routes.`;
+  const max = MAX_ROUTE_METERS_BY_MODE[mode];
+  if (metres > max) {
+    return `Pick a destination within ${max / 1000} km to compare ${MODE_WORD[mode]} routes.`;
   }
   return null;
 }

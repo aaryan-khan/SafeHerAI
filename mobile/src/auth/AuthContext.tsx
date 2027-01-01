@@ -7,7 +7,7 @@ import type { PlaceSearchRequest, PlaceSearchResult } from '@/api/places';
 import type { TextHints } from '@/api/textCheck';
 import type { ModerationChange, ModerationItem } from '@/api/moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
-import type { StartWalk, Walk } from '@/api/walks';
+import type { StartWalk, TravelMode, Walk } from '@/api/walks';
 import { secureTokenStore } from '@/auth/tokenStorage';
 import { API_URL } from '@/config/env';
 
@@ -34,7 +34,7 @@ type AuthContextValue = {
   /** Logged-in API calls live here because they share the session's tokens. */
   incidentsInArea(area: MapArea): Promise<IncidentPage>;
   areaSummary(latitude: number, longitude: number, radius: Radius): Promise<AreaSummary>;
-  compareRoutes(start: LatLon, end: LatLon): Promise<RouteComparison>;
+  compareRoutes(start: LatLon, end: LatLon, mode?: TravelMode): Promise<RouteComparison>;
   textCheck(text: string): Promise<TextHints>;
   searchPlaces(request: PlaceSearchRequest): Promise<PlaceSearchResult>;
   reportIncident(report: NewReport): Promise<OwnIncident>;
@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       retry: restore,
       incidentsInArea: (area) => api.incidentsInArea(area),
       areaSummary: (latitude, longitude, radius) => api.areaSummary(latitude, longitude, radius),
-      compareRoutes: (start, end) => api.compareRoutes(start, end),
+      compareRoutes: (start, end, mode) => api.compareRoutes(start, end, mode),
       textCheck: (text) => api.textCheck(text),
       searchPlaces: (request) => api.searchPlaces(request),
       reportIncident: (report) => api.reportIncident(report),

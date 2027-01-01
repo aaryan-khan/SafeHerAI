@@ -166,6 +166,19 @@ describe('api client', () => {
     expect(body(call.init)).toEqual({ start: { latitude: 19.018, longitude: 72.843 }, end: { latitude: 19.027, longitude: 72.838 } });
   });
 
+  it('compareRoutes sends the way of travelling when given', async () => {
+    const answer = { mode: 'CAR', routes: [], corridorMeters: 50, windowDays: 90, includesDemo: false, attribution: 'x' };
+    const server = fakeServer((path) => (path === '/api/v1/routes/compare' ? { status: 200, body: answer } : { status: 200, body: tokens(1) }));
+    const api = createApiClient({ baseUrl: BASE, tokenStore: memoryStore(), fetchImpl: server.fetchImpl });
+    await api.login({ email: 'priya@example.com', password: 'x' });
+    await api.compareRoutes({ latitude: 19.018, longitude: 72.843 }, { latitude: 19.1176, longitude: 72.906 }, 'CAR');
+    expect(body(server.calls[1].init)).toEqual({
+      start: { latitude: 19.018, longitude: 72.843 },
+      end: { latitude: 19.1176, longitude: 72.906 },
+      mode: 'CAR',
+    });
+  });
+
   it('gives route comparison more time than other calls (routing services can be slow)', async () => {
     const answer = { routes: [], corridorMeters: 50, windowDays: 90, includesDemo: false, attribution: 'x' };
     // Logging in is instant; everything else takes 120 ms, longer than this client's normal 50 ms timeout.

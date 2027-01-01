@@ -235,22 +235,22 @@ describe('home content helpers', () => {
   });
 });
 
-describe('HomeScreen: Safe Walk', () => {
-  it('opens Safe Walk when no walk is running', async () => {
+describe('HomeScreen: Safe Journey', () => {
+  it('opens Safe Journey when no journey is running', async () => {
     fakeAuth();
     await render(<HomeScreen />);
     await screen.findByLabelText('Connected');
-    await fireEvent.press(screen.getByRole('button', { name: /^Safe Walk\. Set a timer/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Safe Journey\. On foot, by cab, cycle, bus or train/ }));
     expect(router.push).toHaveBeenCalledWith('/walk');
   });
 
-  it('shows a running walk with its arrival time instead', async () => {
+  it('shows a running journey with its arrival time instead', async () => {
     fakeAuth({
       activeWalk: jest.fn().mockResolvedValue({ id: 'w1', status: 'ACTIVE', expectedArrivalAt: '2026-12-10T14:30:00Z' }),
     });
     await render(<HomeScreen />);
-    const card = await screen.findByRole('button', { name: /Safe Walk in progress\. Arrive by/ });
-    expect(screen.queryByRole('button', { name: /^Safe Walk\. Set a timer/ })).toBeNull();
+    const card = await screen.findByRole('button', { name: /Safe Journey in progress\. Arrive by/ });
+    expect(screen.queryByRole('button', { name: /^Safe Journey\. On foot, by cab, cycle, bus or train/ })).toBeNull();
     await fireEvent.press(card);
     expect(router.push).toHaveBeenCalledWith('/walk');
   });

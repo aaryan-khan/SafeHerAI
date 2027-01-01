@@ -129,13 +129,13 @@ export default function HomeScreen() {
           <Pressable
             onPress={() => router.push('/walk')}
             accessibilityRole="button"
-            accessibilityLabel={`Safe Walk in progress. Arrive by ${clockTime(walk.expectedArrivalAt)}. Open`}
+            accessibilityLabel={`Safe Journey in progress. Arrive by ${clockTime(walk.expectedArrivalAt)}. Open`}
             style={({ pressed }) => [styles.mapCard, styles.walkActive, pressed && styles.pressed]}>
             <View style={styles.mapIcon}>
               <Icon name="directions_walk" size={26} color={theme.colors.primary} />
             </View>
             <View style={styles.flex}>
-              <Text variant="bodyStrong">Safe Walk in progress</Text>
+              <Text variant="bodyStrong">Safe Journey in progress</Text>
               <Text variant="label" color="textMuted">
                 Arrive by {clockTime(walk.expectedArrivalAt)} · tap to check in
               </Text>
@@ -144,9 +144,9 @@ export default function HomeScreen() {
           </Pressable>
         ) : (
           <ActionCard
-            icon="directions_walk"
-            title="Safe Walk"
-            subtitle="Set a timer for your walk. An SOS starts if you don't check in"
+            icon="route"
+            title="Safe Journey"
+            subtitle="On foot, by cab, cycle, bus or train. An SOS starts if you don't check in"
             onPress={() => router.push('/walk')}
           />
         )}
