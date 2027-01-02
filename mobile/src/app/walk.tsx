@@ -42,6 +42,7 @@ import {
   simplifyLine,
   suggestedMinutes,
 } from '@/journey/progress';
+import { isJourneyTracking, startJourneyTracking, stopJourneyTracking } from '@/journey/tracking';
 import { locateOnce } from '@/map/locate';
 import { PlaceSearch } from '@/map/PlaceSearch';
 import { SosHoldButton } from '@/sos/SosHoldButton';
@@ -94,6 +95,8 @@ export default function WalkScreen() {
   // ---------- During the journey ----------
   const [position, setPosition] = useState<LatLon | null>(null);
   const lastSent = useRef<{ at: number; position: LatLon } | null>(null);
+  /** Whether tracking with the screen off is running. If so, it sends the position and this screen doesn't. */
+  const [background, setBackground] = useState(false);
 
   const load = useCallback(async () => {
     setPhase({ kind: 'loading' });
@@ -113,6 +116,7 @@ export default function WalkScreen() {
   }, [load, contacts]);
 
   const active = phase.kind === 'active' ? phase.walk : null;
+  const activeJourneyId = active?.id;
 
   /** Applies a fresh copy of the journey from the server. Ended journeys stop the reminders. */
   const applyWalk = useCallback((walk: Walk) => {
@@ -120,9 +124,26 @@ export default function WalkScreen() {
       setPhase({ kind: 'active', walk });
     } else {
       cancelWalkReminders();
+      stopJourneyTracking();
+      setBackground(false);
       setPhase({ kind: 'ended', walk });
     }
   }, []);
+
+  // Tracking with the screen off: make sure it runs while a journey is active and this screen is open
+  // (for example after the phone restarted). It can only be started while the app is open.
+  useEffect(() => {
+    if (!activeJourneyId) return;
+    let live = true;
+    (async () => {
+      const running = await isJourneyTracking();
+      const result = running ? 'started' : AppState.currentState === 'active' ? await startJourneyTracking(activeJourneyId) : 'failed';
+      if (live) setBackground(result === 'started');
+    })();
+    return () => {
+      live = false;
+    };
+  }, [activeJourneyId]);
 
   // The countdown ticks every second while a journey is active.
   useEffect(() => {
@@ -145,6 +166,7 @@ export default function WalkScreen() {
         if (!here || !live) return;
         const point = { latitude: here.latitude, longitude: here.longitude };
         setPosition(point);
+        if ((await isJourneyTracking()) || !live) return; // the background tracking sends it
         const at = Date.now();
         if (!shouldSendPosition(lastSent.current, point, at)) return;
         lastSent.current = { at, position: point };
@@ -287,6 +309,13 @@ export default function WalkScreen() {
         setNotice((n) => [n, 'Your location could not be found yet. It will be shared once the phone finds it.'].filter(Boolean).join(' '));
       }
       if (here.ok) setPosition({ latitude: here.latitude, longitude: here.longitude });
+      const tracking = await startJourneyTracking(walk.id);
+      setBackground(tracking === 'started');
+      if (tracking !== 'started') {
+        setNotice((n) =>
+          [n, "Sharing with the screen off couldn't start, so keep this screen open to keep sharing your position."].filter(Boolean).join(' '),
+        );
+      }
       applyWalk(walk);
     } catch (e) {
       setError(describeApiError(e));
@@ -572,8 +601,9 @@ export default function WalkScreen() {
           <View style={styles.row}>
             <Icon name="location_on" size={20} color={theme.colors.textMuted} />
             <Text variant="label" color="textMuted" style={styles.flex}>
-              Your latest position is shared with the server while the journey screen is open. Only the latest one is
-              kept, never a trail.
+              During the journey your latest position is shared with the server, also with the screen off, while a
+              "Safe Journey is on" notification shows. It stops when the journey ends. Only the latest one is kept,
+              never a trail.
             </Text>
           </View>
         </Card>
@@ -734,7 +764,9 @@ export default function WalkScreen() {
       ) : null}
       <Text variant="caption" color="textSubtle" align="center">
         {walk.lastLocationAt ? `Location last shared at ${clockTime(walk.lastLocationAt)}. ` : 'No location shared yet. '}
-        Keep this screen open to keep sharing it.
+        {background
+          ? 'It keeps being shared with the screen off while the "Safe Journey is on" notification shows.'
+          : 'Keep this screen open to keep sharing it.'}
       </Text>
       <Button title="End journey without arriving" variant="ghost" onPress={() => confirmEnd(walk)} loading={busy === 'cancel'} />
     </Screen>

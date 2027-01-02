@@ -39,10 +39,14 @@ npx eas-cli@latest build --profile preview --platform android
 Install the APK from the link, then check:
 - [ ] The app opens without Metro running, and without the developer menu.
 - [ ] Register, log in, log out, log in again.
-- [ ] Map, report, My reports, routes, contacts, SOS (test mode), Safe Walk and delete account all work
+- [ ] Map, report, My reports, routes, contacts, SOS (test mode), Safe Journey and delete account all work
       on **mobile data**.
 - [ ] Android settings → Apps → SafeHerAI → Permissions shows only **Location** (and Notifications after
-      starting a Safe Walk). No storage, contacts, SMS, camera, microphone or "display over other apps".
+      starting a Safe Journey). No storage, contacts, SMS, camera, microphone or "display over other apps".
+- [ ] Location permission offers only **"While using the app"** and "Only this time", never "Allow all the time".
+- [ ] During a Safe Journey, with the screen off for 5 minutes: the "Safe Journey is on" notification stays,
+      and the journey's "Location last shared at" time keeps moving. After "I've arrived", the notification
+      disappears within a few seconds.
 - [ ] Location set to "Don't allow": the app still works, and asks you to pick places on the map.
 - [ ] The largest font size: no titles or buttons are cut off.
 
@@ -52,6 +56,13 @@ Install the APK from the link, then check:
 - [ ] Set up a web page or email address for **account deletion requests**. Play requires one for apps with
       accounts, in addition to the in-app button. Enter it in Play Console.
 - [ ] Fill in **Data safety** using `docs/play-data-safety.md`. Decide every item marked **Check**.
+- [ ] **Foreground service declaration** (App content → Foreground service permissions). SafeHerAI uses
+      `FOREGROUND_SERVICE_LOCATION`. Choose the location type and describe it plainly, for example:
+      "During a Safe Journey the user starts, the app shares the user's latest position with our server so an
+      SOS can include where they were if they don't check in. It runs only during the journey, with a
+      visible notification, and stops when they arrive or end it." Google asks for a **short video** showing this:
+      record the phone starting a Safe Journey, the notification appearing, the screen turned off and on,
+      and the notification going away after "I've arrived". Use demo data, not real places you go.
 - [ ] Content rating questionnaire, target audience (**18 and over**), and app category.
 - [ ] The store listing says plainly: not an emergency service, call 112 in an emergency, no guarantee
       that a place or route is safe. Production refuses demo data, so the map starts with no reports

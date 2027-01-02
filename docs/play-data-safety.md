@@ -22,12 +22,12 @@ Google's definition. **Check** that this is still how the form defines it.
 | Category → type | Collected | Shared | Required or optional | Purposes | Notes |
 |---|---|---|---|---|---|
 | Location → **Approximate location** | Yes | No | Optional | App functionality | Map images requested from OpenFreeMap show roughly where you are looking. |
-| Location → **Precise location** | Yes | No | Optional | App functionality | Only while the app is open; never in the background. Used for reports, routes, SOS and Safe Walk. |
+| Location → **Precise location** | Yes | No | Optional | App functionality | While the app is open, and during a Safe Journey also with the screen off, through a foreground service with a visible notification that the user started. No "Allow all the time" permission. Used for reports, routes, SOS and Safe Journey. Only the latest position of a journey is kept. |
 | Personal info → **Name** | Yes | No | Required | App functionality, Account management | Display name. |
 | Personal info → **Email address** | Yes | No | Required | Account management | Login. |
 | Personal info → **Phone number** | Yes | No | Optional | App functionality | **Check:** these are your trusted contacts' numbers, typed in by you. Not your own number. |
 | App activity → **Other user-generated content** | Yes | No | Optional | App functionality | Incident reports (category, place, time, text). |
-| App activity → **Other actions** | Yes | No | Optional | App functionality | **Check:** SOS and Safe Walk records. |
+| App activity → **Other actions** | Yes | No | Optional | App functionality | **Check:** SOS and Safe Journey records, including an optional vehicle number kept only while a journey runs (or with an SOS it started). |
 | App activity → **In-app search history** | Yes | No | Optional | App functionality | Place searches. Passed to HeiGIT's place search by our server and **not stored**, so "processed ephemerally" is **Yes** for this one. |
 
 **Not collected:** financial info, health, messages, photos and videos, audio, files, calendar, contacts

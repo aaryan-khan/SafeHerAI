@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ApiError, createApiClient, type User } from '@/api/client';
+import { ApiError, type User } from '@/api/client';
 import type { AreaSummary, Radius } from '@/api/areas';
 import type { IncidentPage, MapArea, NewReport, OwnIncident } from '@/api/incidents';
 import type { LatLon, RouteComparison } from '@/api/routes';
@@ -8,8 +8,8 @@ import type { TextHints } from '@/api/textCheck';
 import type { ModerationChange, ModerationItem } from '@/api/moderation';
 import type { Contact, ContactInput, ContactList, SosEvent, StartSos } from '@/api/safety';
 import type { StartWalk, TravelMode, Walk } from '@/api/walks';
-import { secureTokenStore } from '@/auth/tokenStorage';
-import { API_URL } from '@/config/env';
+import { onSessionExpired, sharedApi } from '@/api/sharedClient';
+import { stopJourneyTracking } from '@/journey/tracking';
 
 /**
  * loading   - checking for a saved session when the app starts
@@ -64,13 +64,14 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
 
-  const api = useMemo(
+  // One client for the whole app, shared with the Safe Journey background task (see sharedClient.ts).
+  const api = sharedApi;
+
+  useEffect(
     () =>
-      createApiClient({
-        baseUrl: API_URL,
-        tokenStore: secureTokenStore,
-        onSessionExpired: () =>
-          setState({ status: 'signedOut', notice: 'Your session has ended. Please log in again.' }),
+      onSessionExpired(() => {
+        stopJourneyTracking();
+        setState({ status: 'signedOut', notice: 'Your session has ended. Please log in again.' });
       }),
     [],
   );
@@ -103,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setState({ status: 'signedIn', user });
       },
       async logout() {
+        await stopJourneyTracking(); // nothing may be sent after logging out
         const serverConfirmed = await api.logout();
         setState({
           status: 'signedOut',
@@ -130,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteIncident: (id) => api.deleteIncident(id),
       async deleteAccount(password) {
         await api.deleteAccount(password);
+        await stopJourneyTracking();
         setState({ status: 'signedOut', notice: 'Your account was deleted. Your reports stay on the map without your name.' });
       },
       moderationQueue: () => api.moderationQueue(),

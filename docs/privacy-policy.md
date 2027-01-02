@@ -24,13 +24,13 @@ guarantees that a place or route is safe.
 | **Display name** | When you create an account; you can change it | Shown in the app to you. It is **never** shown next to your reports. |
 | **Trusted contacts** (name and Indian mobile number) | When you add them | So the app can help you reach them during an SOS. You type them in; we never read your phone's address book. |
 | **Incident reports**: category, place, time, optional text | When you send a report | To show reports on the safety map and in area summaries, and for moderation. |
-| **Precise location** | Only while the app is open, and only if you allow it | To show the map around you, to place a report, to compare walking routes, and during an SOS or Safe Walk. |
-| **SOS records**: start and end time, location (if available), which contacts it was for (name and last 4 digits of the number) and whether an alert was sent | When you start an SOS | So you can see your SOS history, and so a Safe Walk can start an SOS if you don't arrive. |
-| **Safe Walk records**: start time, expected arrival, last location shared, outcome | When you start a Safe Walk | To check whether you arrived, and to start an SOS if you don't. |
+| **Precise location** | While the app is open, if you allow it. **During a Safe Journey also with the screen off**, only while Android shows a "Safe Journey is on" notification; it stops when the journey ends | To show the map around you, to place a report, to compare routes, during an SOS, and during a Safe Journey so we know roughly where you were if you don't check in. We keep only the **latest** position of a journey, never a trail. |
+| **SOS records**: start and end time, location (if available), which contacts it was for (name and last 4 digits of the number) and whether an alert was sent | When you start an SOS | So you can see your SOS history, and so a Safe Journey can start an SOS if you don't arrive. |
+| **Safe Journey records**: how you travel (walk, cab/auto/car, cycle, bus/metro/train), start time, expected arrival, destination (if you chose one), last location shared, outcome. Also, only while the journey is running: the route you chose and the vehicle number (if you typed one) | When you start a Safe Journey | To check whether you arrived, and to start an SOS if you don't. The route and vehicle number are **deleted when you arrive or end the journey**. If an SOS starts, they are kept with it so the SOS details can include them. |
 | **Place searches**: what you type in a search box, and the middle of your map | When you search for a place | To find the place and move the map there. **Not stored**: used for that one search only. |
 | **Login sessions** | When you log in | Kept so you stay logged in. A session ends after 14 days without use, or when you log out. |
 
-We **don't** collect: your location in the background, your contacts list, photos, microphone, advertising
+We **don't** collect: your location in the background outside a Safe Journey (the app never asks for "Allow all the time"), your contacts list, photos, microphone, advertising
 ID, or analytics about how you use the app. The app has no ads and no tracking tools.
 
 ## What other people can see
@@ -57,7 +57,7 @@ confidence). It doesn't keep a copy of the text.
 
 | Service | What it receives | Why |
 |---|---|---|
-| **OpenRouteService** (HeiGIT, Germany) | The start and end points of a route you compare, sent by **our server** (not your phone) | To work out walking routes. |
+| **OpenRouteService** (HeiGIT, Germany) | The start and end points of a route you compare, and how you travel, sent by **our server** (not your phone) | To work out walking, cycling and driving routes. |
 | **Photon place search** (HeiGIT, Germany) | What you type in a search box and the middle of your map, sent by **our server** (not your phone) | To find places by name. |
 | **OpenFreeMap** | Requests for map images of the area you look at, sent **from your phone**, which shows your internet (IP) address | To draw the map. |
 | **DigitalOcean** (hosting; our server is in Bangalore, India) | Everything above, stored on its servers | To run our server and database. |
@@ -69,7 +69,7 @@ add a text-message provider later, we will update this policy first and name the
 
 ## How long we keep it
 
-- **Your account, trusted contacts, SOS and Safe Walk records:** until you delete your account.
+- **Your account, trusted contacts, SOS and Safe Journey records:** until you delete your account (a journey's route and vehicle number: only until it ends, as above).
 - **Login sessions:** until they expire (14 days without use) or you log out.
 - **Reports:** kept to help keep the map useful. When you delete your account, your reports **stay** on
   the map, but the link to your account is removed. A moderator can hide reports or remove their text.
@@ -79,10 +79,11 @@ add a text-message provider later, we will update this policy first and name the
 ## Your choices and rights
 
 - **Location:** you can refuse or withdraw location access in your phone's settings at any time. The map
-  and reports still work: you pick places by hand.
+  and reports still work: you pick places by hand. A Safe Journey then works as a timer only, without
+  sharing where you are.
 - **See and correct:** you can see and edit your profile, trusted contacts and your own reports in the app.
 - **Delete your account:** in the app, go to **Profile → Delete account**. This deletes your account,
-  trusted contacts, SOS and Safe Walk history and login sessions at once. You can also ask by email at
+  trusted contacts, SOS and Safe Journey history and login sessions at once. You can also ask by email at
   [FILL IN: contact email], or on [FILL IN: web page for deletion requests].
 - **Questions or complaints:** write to [FILL IN: contact email]. We aim to reply within [FILL IN] days.
   [FILL IN: name of grievance officer, if required.]

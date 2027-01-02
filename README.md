@@ -38,7 +38,7 @@ trusted contacts, Safe Walk journey sharing, and an emergency SOS workflow.
 | M11 | Hardening & release prep | ✅ Done (prepared only: nothing deployed or released; see `docs/release-checklist.md`) |
 | M12 | Put it online | ✅ Done (backend on a server with HTTPS; preview app tested on mobile data; SOS still dry run) |
 | M13 | Place search | ✅ Done (search box on the safety map and report screen; HeiGIT Photon via our server; search text not stored) |
-| M14 | Safe Journey | 🚧 In progress (separate "SafeHerAI Dev" app; foreground-service setup; journey backend with walk/car/cycle routes; journey planner and live screen in the app) |
+| M14 | Safe Journey | 🚧 In progress (separate "SafeHerAI Dev" app; foreground-service setup; journey backend with walk/car/cycle routes; journey planner and live screen in the app; sharing with the screen off during a journey, with a notification) |
 
 
 ## Prerequisites

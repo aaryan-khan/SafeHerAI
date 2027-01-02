@@ -7,6 +7,7 @@ import type { RouteComparison } from '@/api/routes';
 import type { Walk } from '@/api/walks';
 import { useAuth } from '@/auth/AuthContext';
 import WalkScreen from '@/app/walk';
+import { isJourneyTracking, startJourneyTracking, stopJourneyTracking } from '@/journey/tracking';
 import { locateOnce } from '@/map/locate';
 import { locateForSos } from '@/sos/locateForSos';
 
@@ -17,6 +18,11 @@ jest.mock('expo-router', () => ({
 jest.mock('@/auth/AuthContext', () => ({ useAuth: jest.fn() }));
 jest.mock('@/map/locate', () => ({ locateOnce: jest.fn() }));
 jest.mock('@/sos/locateForSos', () => ({ locateForSos: jest.fn() }));
+jest.mock('@/journey/tracking', () => ({
+  isJourneyTracking: jest.fn(),
+  startJourneyTracking: jest.fn(),
+  stopJourneyTracking: jest.fn(),
+}));
 /** The real map is native code; this stand-in records what the screen draws on it. */
 jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react');
@@ -124,7 +130,20 @@ beforeEach(() => {
   (locateOnce as jest.Mock).mockResolvedValue({ ok: true, latitude: 19.018, longitude: 72.843, accuracy: 12 });
   (locateForSos as jest.Mock).mockResolvedValue({ latitude: 19.02, longitude: 72.84, accuracyMeters: 9 });
   Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
+  (isJourneyTracking as jest.Mock).mockResolvedValue(false);
+  (startJourneyTracking as jest.Mock).mockResolvedValue('noPermission');
+  (stopJourneyTracking as jest.Mock).mockResolvedValue(undefined);
 });
+
+/** Screen-off tracking starts fine and then runs. */
+function trackingWorks() {
+  let running = false;
+  (isJourneyTracking as jest.Mock).mockImplementation(async () => running);
+  (startJourneyTracking as jest.Mock).mockImplementation(async () => {
+    running = true;
+    return 'started';
+  });
+}
 afterEach(() => jest.useRealTimers());
 
 describe('Safe Journey: planning', () => {
@@ -150,7 +169,7 @@ describe('Safe Journey: planning', () => {
     withServer();
     await render(<WalkScreen />);
     expect(await screen.findByText(/If an SOS starts, nobody receives a message/)).toBeOnTheScreen();
-    expect(screen.getByText(/Only the latest one is kept, never a trail/)).toBeOnTheScreen();
+    expect(screen.getByText(/also with the screen off, while a "Safe Journey is on" notification shows\. It stops when the journey ends\. Only the latest one is kept,\s+never a trail/)).toBeOnTheScreen();
   });
 
   it('plans a cab journey: destination, routes by car, deadline from the chosen route, and vehicle number', async () => {
@@ -394,6 +413,66 @@ describe('Safe Journey: during the journey', () => {
     expect(screen.getByText(/Nobody was alerted/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Open the SOS' }));
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/sos', params: { view: '1' } });
+  });
+});
+
+describe('Safe Journey: sharing with the screen off', () => {
+  it('starts it with the journey and says it keeps sharing while the notification shows', async () => {
+    trackingWorks();
+    withServer();
+    await render(<WalkScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /Start Safe Journey/ }));
+    expect(startJourneyTracking).toHaveBeenCalledWith('w1');
+    expect(await screen.findByText(/keeps being shared with the screen off while the "Safe Journey is on" notification shows/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Sharing with the screen off couldn't start/)).toBeNull();
+  });
+
+  it("says so if it couldn't start, and the screen keeps sharing while open", async () => {
+    const auth = withServer();
+    await render(<WalkScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: /Start Safe Journey/ }));
+    expect(await screen.findByText(/Sharing with the screen off couldn't start, so keep this screen open/)).toBeOnTheScreen();
+    expect(screen.getByText(/Keep this screen open to keep sharing it/)).toBeOnTheScreen();
+    expect(auth.walkLocation).toHaveBeenCalled();
+  });
+
+  it('when it is running, the screen leaves the sending to it (no double updates)', async () => {
+    trackingWorks();
+    await startJourneyTracking('w1');
+    const auth = withServer({ activeWalk: jest.fn().mockResolvedValue(walk()) });
+    await render(<WalkScreen />);
+    await screen.findByText('20:00');
+    await act(async () => {
+      jest.advanceTimersByTime(65_000);
+    });
+    expect(auth.walkLocation).not.toHaveBeenCalled();
+  });
+
+  it('starts it again when an active journey is opened and it is not running (for example after a restart)', async () => {
+    trackingWorks();
+    withServer({ activeWalk: jest.fn().mockResolvedValue(walk()) });
+    await render(<WalkScreen />);
+    await screen.findByText('20:00');
+    expect(startJourneyTracking).toHaveBeenCalledWith('w1');
+  });
+
+  it.each([
+    ["I've arrived safely", 'arriveWalk'],
+  ])('stops it when the journey ends (%s)', async (button) => {
+    trackingWorks();
+    withServer({ activeWalk: jest.fn().mockResolvedValue(walk()) });
+    await render(<WalkScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: button }));
+    await screen.findByText('Glad you made it');
+    expect(stopJourneyTracking).toHaveBeenCalled();
+  });
+
+  it('stops it when the server has started an SOS', async () => {
+    const escalated = walk({ status: 'ESCALATED', sosEventId: 'sos-1' });
+    withServer({ activeWalk: jest.fn().mockResolvedValueOnce(walk()).mockResolvedValue(null), walkLocation: jest.fn().mockResolvedValue(escalated) });
+    await render(<WalkScreen />);
+    await screen.findByText('SOS started');
+    expect(stopJourneyTracking).toHaveBeenCalled();
   });
 });
 
